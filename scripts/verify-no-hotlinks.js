@@ -73,6 +73,15 @@ const IMAGE_CDNS = [
 ];
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)([?#].*)?$/i;
+
+/**
+ * A CSP directive is a policy, not an asset: `'img-src': [..., 'https://i.ytimg.com']`
+ * tells the browser which hosts it MAY load from, so it must be allowed to name
+ * the very hosts this script otherwise forbids. Only directive lines are
+ * exempt — a real `src="https://i.ytimg.com/..."` still fails.
+ */
+const CSP_DIRECTIVE =
+  /['"`]?(?:img|media|script|script-src-attr|frame|style|font|connect|object|child|worker|manifest|prefetch)-src(?:-elem|-attr)?['"`]?\s*:/i;
 const IMAGE_KEY = /(logo|avatar|photo|image|picture|cover|banner|thumbnail|icon|artwork|asset|illustration)/i;
 
 /** Directories worth scanning: the app source and the server that seeds it. */
@@ -119,6 +128,7 @@ const contextBefore = (text, index) => {
 
 const isViolation = (url, context) => {
   if (!/^(https?:)?\/\//i.test(url)) return false;          // relative paths are ours
+  if (CSP_DIRECTIVE.test(context)) return false;             // CSP allowlist entry, not an asset
   // Prose that happens to start with a scheme ("https://… or upload a photo")
   // is a placeholder, not a request the browser would ever make.
   if (/\s/.test(url)) return false;

@@ -169,6 +169,42 @@ curl -s https://<domain>/api/health | grep -o '"commit":"[^"]*"'   # naya commit
 
 ---
 
+---
+
+## 1c. Kabhi bhi redeploy karna ho — `deploy/trigger-redeploy.sh`
+
+Panel me click kiye bina, terminal se redeploy (branch `main` ka latest commit
+build hota hai). Radha ke (ya kisi bhi maintainer ke) laptop par:
+
+```bash
+cd <repo>
+
+# 1) token save karo (ek baar) — sirf isi line me, koi space/quote nahi
+#    hPanel -> Account -> API -> Create token
+#    file: deploy/hostinger-token.local   (git-ignored, commit kabhi nahi hoti)
+
+# 2) pehle sirf check karo — kuch bhi build nahi hota
+bash deploy/trigger-redeploy.sh --check
+
+# 3) asli redeploy — build start karke green/red hone tak poll karta hai
+bash deploy/trigger-redeploy.sh
+```
+
+| Cheez | Detail |
+|---|---|
+| **Token file** | `deploy/hostinger-token.local` — `.gitignore` ka `*.local` ise ignore karta hai. Script wahi file padhta hai, token kisi command-line argument ya env var me dene ki zaroorat nahi. |
+| **`--check` mode** | Sirf token verify karta hai: account username aur `americanfuturetechllc.com` website nikal kar dikhata hai, stored build settings print karta hai, phir `Check passed` likh kar exit ho jata hai. **Koi build start nahi hota**, kuch change nahi hota — isliye token rotate karne ke baad ya redeploy se pehle ise chalana best hai. |
+| **Normal mode** | Stored build settings reuse karke git source (`main`) se build start karta hai, har 15s par state poll karta hai, aur end me `https://<domain>/api/health` ka `commit` dikhata hai — wahi commit aaya to deploy success. |
+| **Options** | `--domain <domain>` (default `americanfuturetechllc.com`), `--branch <branch>` (default `main`), `--node <path>` (agar `node` PATH me na ho). `-h` se usage. |
+| **Fail ho to** | Build `failed` par script logs ka URL print karta hai: `GET /api/hosting/v1/accounts/<user>/websites/<domain>/nodejs/builds/<uuid>/logs`. Live site purane version par hi chalti rehti hai. |
+| **Token leak ho jaye** | hPanel → Account → API se wo token **delete/rotate** karo, naya token file me daalo, phir `--check`. |
+
+> Ye script sirf **redeploy convenience** hai — normal flow wahi hai: `git push origin main`
+> par Hostinger khud deploy kar deta hai (section 1b). Script tab kaam aata hai jab push
+> ka auto-deploy trigger na hua ho, ya kisi purane commit ko dobara build karna ho.
+
+---
+
 ## 2. Environment variables
 
 hPanel → website → **Environment variables** → **Import .env** → repo ki

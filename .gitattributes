@@ -1,0 +1,3 @@
+# Shell scripts must keep LF endings — CRLF breaks `#!/usr/bin/env bash` on
+# Linux/macOS/Git Bash (deploy/trigger-redeploy.sh).
+*.sh text eol=lf

@@ -50,7 +50,6 @@ const Grades = lazy(() => import('./lms/Grades'));
 const StudentCalendar = lazy(() => import('./lms/StudentCalendar'));
 const Transcript = lazy(() => import('./lms/Transcript'));
 const Notifications = lazy(() => import('./lms/Notifications'));
-const Leaderboard = lazy(() => import('./lms/Leaderboard'));
 const Badges = lazy(() => import('./lms/Badges'));
 const MyJobs = lazy(() => import('./lms/MyJobs'));
 const LessonPlayer = lazy(() => import('./lms/LessonPlayer'));
@@ -250,7 +249,6 @@ export default function App() {
                 <Route path="calendar" element={<StudentCalendar />} />
                 <Route path="transcript" element={<Transcript />} />
                 <Route path="notifications" element={<Notifications />} />
-                <Route path="leaderboard" element={<Leaderboard />} />
                 <Route path="badges" element={<Badges />} />
                 <Route path="jobs" element={<MyJobs />} />
                 <Route path="courses/:courseId/learn" element={<LessonPlayer />} />

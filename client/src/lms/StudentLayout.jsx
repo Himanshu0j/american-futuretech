@@ -5,7 +5,7 @@ import {
   LayoutDashboard, BookOpen, Award, CreditCard, LifeBuoy,
   User, LogOut, Menu, X, ExternalLink, GraduationCap, ChevronRight, Video,
   ListChecks, ClipboardList, BarChart3, Briefcase, CalendarDays, ScrollText,
-  Trophy, Medal, Bell
+  Medal, Bell
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import StudentAvatar from './StudentAvatar';
@@ -62,7 +62,6 @@ export default function StudentLayout() {
     { name: 'Assignments', path: '/student/assignments', icon: ClipboardList },
     { name: 'Grades & GPA', path: '/student/grades', icon: BarChart3 },
     { name: 'Transcript', path: '/student/transcript', icon: ScrollText },
-    { name: 'Leaderboard', path: '/student/leaderboard', icon: Trophy },
     { name: 'Badges', path: '/student/badges', icon: Medal },
     { name: 'Notifications', path: '/student/notifications', icon: Bell },
     { name: 'Job Openings', path: '/student/jobs', icon: Briefcase },

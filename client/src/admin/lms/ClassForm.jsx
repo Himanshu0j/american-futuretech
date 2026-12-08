@@ -67,6 +67,16 @@ export default function ClassForm({ value, onChange }) {
     set('materials', materials);
   };
 
+  // One write for a whole upload: the four sequential updateMaterial() calls
+  // each rebuilt the list from the same stale `value`, so the stored URL was
+  // dropped again and the uploaded PDF never reached the saved class.
+  const patchMaterial = (index, patch) => {
+    set(
+      'materials',
+      value.materials.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row))
+    );
+  };
+
   const addMaterial = () => set('materials', [...value.materials, { title: '', url: '', fileType: 'PDF', fileSize: '' }]);
   const removeMaterial = (index) => set('materials', value.materials.filter((_, rowIndex) => rowIndex !== index));
 
@@ -250,10 +260,12 @@ export default function ClassForm({ value, onChange }) {
                   kind="document"
                   label={`Upload PDF / slides for material ${index + 1}`}
                   onUploaded={(file) => {
-                    updateMaterial(index, 'url', file.url);
-                    if (!row.title?.trim()) updateMaterial(index, 'title', file.originalName || 'Learning material');
-                    updateMaterial(index, 'fileType', file.fileType || 'PDF');
-                    updateMaterial(index, 'fileSize', humanSize(file.size));
+                    patchMaterial(index, {
+                      url: file.url,
+                      title: row.title?.trim() ? row.title : file.originalName || 'Learning material',
+                      fileType: file.fileType || 'PDF',
+                      fileSize: humanSize(file.size),
+                    });
                   }}
                 />
               </div>

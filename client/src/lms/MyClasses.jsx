@@ -197,8 +197,6 @@ export default function MyClasses() {
                     )}
                   </div>
 
-                  {item.description && <p className="text-xs text-slate-500 mt-2">{item.description}</p>}
-
                   {item.materials?.length > 0 && (
                     <div className="mt-3">
                       <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1.5">Material</div>

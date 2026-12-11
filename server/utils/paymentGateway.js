@@ -114,6 +114,10 @@ const createCheckoutSession = async ({ payment, course, quote, customer, clientU
     ],
     success_url: successUrl,
     cancel_url: cancelUrl,
+    // The address the customer typed on our form cannot be prefilled into a
+    // hosted Checkout page, so Stripe must ask for it. The webhook then copies
+    // what Stripe collected onto the order (cardholderAddress).
+    billing_address_collection: 'required',
     expires_at: Math.floor(Date.now() / 1000) + 30 * 60, // 30 minutes
     allow_promotion_codes: false,
     // Pin the page to the store currency. Stripe's adaptive pricing otherwise
@@ -190,6 +194,7 @@ const createSmokeTestSession = async ({ payment, amountMinor, currency, clientUr
     // the admin panel, so it can be checked without charging anyone.
     payment_method_types: ['card'],
     customer_email: payment.email,
+    billing_address_collection: 'required',
     client_reference_id: String(payment._id),
     metadata: {
       paymentId: String(payment._id),

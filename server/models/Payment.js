@@ -16,6 +16,36 @@ const PaymentSchema = new mongoose.Schema({
   phone: {
     type: String,
   },
+  // Billing details typed on the site checkout form. Stripe's hosted page has no
+  // way to prefill a guest checkout, so the order keeps its own copy — this is
+  // what the invoice, the receipt and admissions use.
+  billingAddress: {
+    firstName: { type: String, default: '' },
+    lastName: { type: String, default: '' },
+    company: { type: String, default: '' },
+    street: { type: String, default: '' },
+    apartment: { type: String, default: '' },
+    city: { type: String, default: '' },
+    state: { type: String, default: '' },
+    zip: { type: String, default: '' },
+    country: { type: String, default: '' },
+    phone: { type: String, default: '' },
+    email: { type: String, default: '' },
+  },
+  // The address Stripe's own page collects for the card, copied from the
+  // signature-verified webhook. It can differ from the form above (the
+  // cardholder may pay with a different billing address).
+  cardholderAddress: {
+    name: { type: String, default: '' },
+    line1: { type: String, default: '' },
+    line2: { type: String, default: '' },
+    city: { type: String, default: '' },
+    state: { type: String, default: '' },
+    postalCode: { type: String, default: '' },
+    country: { type: String, default: '' },
+    email: { type: String, default: '' },
+    phone: { type: String, default: '' },
+  },
   course: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Course',

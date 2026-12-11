@@ -32,6 +32,27 @@ const tierLabel = (tier) =>
 
 const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
 
+/** The billing block typed on the checkout form, as display lines. */
+const billingLines = (address) =>
+  [
+    [address?.firstName, address?.lastName].filter(Boolean).join(' '),
+    address?.company,
+    [address?.street, address?.apartment].filter(Boolean).join(', '),
+    [address?.city, address?.state, address?.zip].filter(Boolean).join(' '),
+    address?.country,
+    [address?.phone, address?.email].filter(Boolean).join(' · '),
+  ].filter(Boolean);
+
+/** The address Stripe collected on its own page for the card. */
+const cardholderLines = (address) =>
+  [
+    address?.name,
+    [address?.line1, address?.line2].filter(Boolean).join(', '),
+    [address?.city, address?.state, address?.postalCode].filter(Boolean).join(' '),
+    address?.country,
+    [address?.phone, address?.email].filter(Boolean).join(' · '),
+  ].filter(Boolean);
+
 export default function PaymentsManager() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -109,6 +130,8 @@ export default function PaymentsManager() {
       p.stripePaymentIntentId,
       p.checkoutSessionId,
       p.couponCode,
+      ...billingLines(p.billingAddress),
+      ...cardholderLines(p.cardholderAddress),
     ]
       .filter(Boolean)
       .join(' ')
@@ -147,6 +170,8 @@ export default function PaymentsManager() {
       'Stripe Payment Intent',
       'Stripe Checkout Session',
       'Transaction ID',
+      'Billing Address',
+      'Cardholder Address (Stripe)',
       'Created',
       'Paid At',
       'Failure Reason',
@@ -169,6 +194,8 @@ export default function PaymentsManager() {
       p.stripePaymentIntentId || '',
       p.checkoutSessionId || '',
       p.transactionId || '',
+      billingLines(p.billingAddress).join(' | '),
+      cardholderLines(p.cardholderAddress).join(' | '),
       p.createdAt ? new Date(p.createdAt).toISOString() : '',
       p.paidAt ? new Date(p.paidAt).toISOString() : '',
       p.failureReason || '',
@@ -530,6 +557,29 @@ export default function PaymentsManager() {
                     </div>
                     {selectedInvoice.paidAt && (
                       <div className="text-slate-400">Paid at: {new Date(selectedInvoice.paidAt).toLocaleString()}</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                  <div>
+                    <span className="text-slate-400 block">BILLING ADDRESS</span>
+                    {billingLines(selectedInvoice.billingAddress).length ? (
+                      billingLines(selectedInvoice.billingAddress).map((line) => (
+                        <div key={line} className="text-white">{line}</div>
+                      ))
+                    ) : (
+                      <div className="text-slate-500">Not provided</div>
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">CARDHOLDER ADDRESS (STRIPE)</span>
+                    {cardholderLines(selectedInvoice.cardholderAddress).length ? (
+                      cardholderLines(selectedInvoice.cardholderAddress).map((line) => (
+                        <div key={line} className="text-white">{line}</div>
+                      ))
+                    ) : (
+                      <div className="text-slate-500">Not collected</div>
                     )}
                   </div>
                 </div>

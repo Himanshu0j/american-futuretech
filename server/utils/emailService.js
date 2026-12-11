@@ -77,10 +77,23 @@ const sendAdminLeadAlert = async (lead, courseTitle = 'Technology Program') => {
 
 const money = (amount) => `$${Number(amount || 0).toLocaleString('en-US')}`;
 
+/** The billing address as one escaped line, or '' when the order has none. */
+const billingAddressLine = (payment) => {
+  const a = payment?.billingAddress || {};
+  const parts = [
+    [a.firstName, a.lastName].filter(Boolean).join(' '),
+    [a.street, a.apartment].filter(Boolean).join(', '),
+    [a.city, a.state, a.zip].filter(Boolean).join(' '),
+    a.country,
+  ].filter(Boolean);
+  return parts.join(', ');
+};
+
 const receiptRows = (payment) => `
   <p style="margin: 4px 0; color: #cbd5e1;"><strong>Invoice:</strong> ${payment.invoiceNumber}</p>
   <p style="margin: 4px 0; color: #cbd5e1;"><strong>Transaction:</strong> ${payment.transactionId}</p>
   <p style="margin: 4px 0; color: #cbd5e1;"><strong>Program:</strong> ${payment.courseTitle}</p>
+  ${billingAddressLine(payment) ? `<p style="margin: 4px 0; color: #cbd5e1;"><strong>Billing address:</strong> ${billingAddressLine(payment)}</p>` : ''}
   <p style="margin: 4px 0; color: #cbd5e1;"><strong>Tier:</strong> ${payment.tier === 'deposit' ? 'Seat Reservation Deposit' : payment.tier === 'personalized' ? 'Personalized 1-on-1 Track' : 'Full Tuition'}</p>
   ${payment.discountAmount ? `<p style="margin: 4px 0; color: #cbd5e1;"><strong>Voucher Discount:</strong> -${money(payment.discountAmount)}</p>` : ''}
   <p style="margin: 4px 0; color: #86efac;"><strong>Amount Paid:</strong> ${money(payment.amount)} ${payment.currency}</p>

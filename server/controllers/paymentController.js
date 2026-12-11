@@ -233,12 +233,60 @@ const quoteOrder = async (req, res) => {
   }
 };
 
+const cleanText = (value, max = 160) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/**
+ * Normalise the billing block the checkout page posts.
+ *
+ * The hosted Stripe page cannot be prefilled with this, so the order itself has
+ * to keep the copy — otherwise the address the customer typed exists nowhere.
+ */
+const normalizeBillingAddress = (input) => {
+  const source = input && typeof input === 'object' ? input : {};
+  return {
+    firstName: cleanText(source.firstName, 80),
+    lastName: cleanText(source.lastName, 80),
+    company: cleanText(source.company, 120),
+    street: cleanText(source.street, 200),
+    apartment: cleanText(source.apartment, 200),
+    city: cleanText(source.city, 120),
+    state: cleanText(source.state, 120),
+    zip: cleanText(source.zip, 24),
+    country: cleanText(source.country, 80),
+    phone: cleanText(source.phone, 40),
+    email: cleanText(source.email, 200).toLowerCase(),
+  };
+};
+
+/**
+ * The billing address Stripe collected on its own page. Saved on settlement so
+ * the invoice matches the card, which can be a different address than the form.
+ */
+const cardholderAddressFrom = (session) => {
+  const details = session?.customer_details || {};
+  const address = details.address || {};
+  const collected = {
+    name: cleanText(details.name, 120),
+    line1: cleanText(address.line1, 200),
+    line2: cleanText(address.line2, 200),
+    city: cleanText(address.city, 120),
+    state: cleanText(address.state, 120),
+    postalCode: cleanText(address.postal_code, 24),
+    country: cleanText(address.country, 8),
+    email: cleanText(details.email, 200).toLowerCase(),
+    phone: cleanText(details.phone, 40),
+  };
+  return collected.line1 || collected.postalCode ? collected : null;
+};
+
 // @desc    Start a real Stripe Checkout Session for an enrollment
 // @route   POST /api/payments/checkout
 // @access  Public
 const createCheckoutSession = async (req, res) => {
   try {
-    const { courseId, tier, fullName, email, phone, couponCode, depositAmount } = req.body || {};
+    const { courseId, tier, fullName, email, phone, couponCode, depositAmount, billingDetails } =
+      req.body || {};
+    const billingAddress = normalizeBillingAddress(billingDetails);
 
     if (!courseId || !fullName || !email) {
       return res.status(400).json({
@@ -302,6 +350,7 @@ const createCheckoutSession = async (req, res) => {
       studentName: String(fullName).trim(),
       email: String(email).toLowerCase().trim(),
       phone: phone || '',
+      billingAddress,
       course: course._id,
       courseTitle: course.title,
       batch: null,
@@ -476,6 +525,11 @@ const claimEvent = async (paymentId, eventId) => {
 
 const fulfillPaidCheckout = async ({ payment, session, clientUrl }) => {
   const gatewayData = dataOf(session);
+
+  // Store the address the cardholder gave on Stripe's page. Best-effort: a
+  // session without an address must never hold up the enrollment.
+  const cardholderAddress = cardholderAddressFrom(session);
+  if (cardholderAddress) payment.cardholderAddress = cardholderAddress;
 
   // A smoke test proves the exact production settlement path — same signature
   // check, same claim guard, same Pending → Paid transition — but it is not a

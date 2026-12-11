@@ -373,8 +373,9 @@ export default function CheckoutPage() {
         email,
         phone,
         couponCode: appliedCoupon || undefined,
-        // Sent for the record; the server prices the order on its own and
-        // Stripe collects the cardholder's own billing address at payment time.
+        // Stored on the order: a hosted Stripe page cannot be prefilled, so the
+        // server keeps this copy for the invoice and Stripe asks for the card's
+        // own address on its page.
         billingDetails: billing,
         orderNotes: orderNotes || undefined,
       });

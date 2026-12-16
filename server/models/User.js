@@ -49,6 +49,19 @@ const UserSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  // Failed-login counters scoped to (account + network). A lock now applies to
+  // the IP that caused it, so a stranger can no longer lock a real admin out
+  // of their own account by sending five wrong passwords from one machine.
+  loginThrottle: [{
+    key: { type: String, default: '' },
+    attempts: { type: Number, default: 0 },
+    lockUntil: { type: Date, default: null },
+  }],
+  // Bumped on staff sign-out so a copied staff token stops working at once.
+  tokenVersion: {
+    type: Number,
+    default: 0,
+  },
   // Timestamp of the last password change; tokens issued before it are refused
   // so rotating a password also revokes every existing session.
   passwordChangedAt: {

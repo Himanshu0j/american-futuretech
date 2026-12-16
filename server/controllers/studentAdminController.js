@@ -437,6 +437,7 @@ const resetStudentAccess = async (req, res) => {
     student.password = temporaryPassword;
     student.failedLoginAttempts = 0;
     student.lockUntil = null;
+    student.loginThrottle = [];
     await student.save();
 
     // Rotating the password invalidates every existing session automatically

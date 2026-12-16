@@ -970,6 +970,7 @@ const resetStudentPassword = async (req, res) => {
     student.password = plainPassword;
     student.failedLoginAttempts = 0;
     student.lockUntil = null;
+    student.loginThrottle = [];
     await student.save();
 
     // The new credential starts with no old portal tab still marked online.

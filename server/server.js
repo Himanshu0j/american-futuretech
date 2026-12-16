@@ -153,6 +153,17 @@ app.use(helmet({
   },
 }));
 
+// Permissions-Policy: switch off browser features the site never uses. Camera
+// and microphone stay allowed for the site itself and the embedded classroom
+// providers (Jitsi), because live classes run inside those iframes.
+app.use((req, res, next) => {
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(self "https://meet.jit.si" "https://8x8.vc"), microphone=(self "https://meet.jit.si" "https://8x8.vc"), geolocation=(), usb=()',
+  );
+  next();
+});
+
 // CORS Configuration — an explicit allowlist, never a reflected origin.
 // Allowed origins live in server/config/cors.js; an unlisted origin gets no
 // CORS headers, so the browser refuses to let the calling page read the reply.
@@ -165,6 +176,39 @@ const applyLimiter = rateLimit({
   message: {
     success: false,
     message: 'Too many requests submitted from this IP, please try again in 15 minutes.',
+  },
+});
+
+// Second public lead path (POST /api/leads) had no limiter at all, so a script
+// could flood the admissions pipeline. `/apply` keeps its own limiter above and
+// is skipped here so the two never double-count the same request.
+const leadCreateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method !== 'POST' || req.path === '/apply',
+  message: {
+    success: false,
+    code: 'RATE_LIMITED',
+    message: 'Too many requests submitted from this IP, please try again in 15 minutes.',
+  },
+});
+
+// General ceiling for the whole API. Generous enough for the admin panel and a
+// classroom full of students behind one office NAT, low enough that a single
+// script cannot hammer the public catalogue endpoints without limit. The Stripe
+// webhook is skipped so a burst of payment events is never dropped here.
+const generalApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 1500,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === 'POST' && /^\/payments\/webhook/.test(req.path),
+  message: {
+    success: false,
+    code: 'RATE_LIMITED',
+    message: 'Too many requests from this network. Please try again in 15 minutes.',
   },
 });
 
@@ -253,12 +297,17 @@ app.get('/api/health', identifyUser, (req, res) => {
     build: buildInfo,
     database: isStaff ? db : publicDatabase(db),
     payments: isStaff ? payments : publicPayments(payments),
-    auth: authStatus,
-    // Background safety nets, so "is a stranded charge going to be refunded
-    // tonight?" is answerable without reading deploy logs.
-    jobs: { smokeTestWatchdog: getSmokeTestWatchdogStatus() },
-    warnings,
-    warning: warnings[0] || null,
+    // Auth internals, background job state and config warnings are for staff
+    // only — a visitor does not need to know how the keys are configured.
+    // The auth mode is part of the public contract (a misconfigured deploy is
+    // visible in monitoring). Secret length and config warnings are not.
+    ...(isStaff
+      ? { auth: authStatus, jobs: { smokeTestWatchdog: getSmokeTestWatchdogStatus() }, warnings, warning: warnings[0] || null }
+      : {
+          auth: { configured: authStatus.configured, mode: authStatus.mode, expiresIn: authStatus.expiresIn },
+          warnings: [],
+          warning: null,
+        }),
   });
 });
 
@@ -291,6 +340,9 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// Global API ceiling, then the public lead write limiter, before any route.
+app.use('/api', generalApiLimiter);
+
 // Mount Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/courses', require('./routes/courseRoutes'));
@@ -299,6 +351,7 @@ app.use('/api/lms', require('./routes/lmsRoutes'));
 app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/coupons', require('./routes/couponRoutes'));
 app.use('/api/leads/apply', applyLimiter);
+app.use('/api/leads', leadCreateLimiter);
 app.use('/api/leads', require('./routes/leadRoutes'));
 // The cookie banner's decision — public write, staff-only read (see the route file).
 app.use('/api/consent', require('./routes/consentRoutes'));
@@ -355,7 +408,14 @@ app.get('/sitemap.xml', async (req, res, next) => {
 // Serve uploaded static assets. The database copy is the fallback: a redeploy
 // wipes the container disk, and without it every previously uploaded logo and
 // card image started 404-ing days after the admin uploaded it.
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  setHeaders: (res) => {
+    // Uploaded files are data, never a page: stop the browser from sniffing a
+    // type and lock down any legacy SVG that still sits in the media library.
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  },
+}));
 app.get('/uploads/:filename', uploadRoutes.serveStored);
 
 // A miss stays a miss. express.static finds nothing on disk after a redeploy

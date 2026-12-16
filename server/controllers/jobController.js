@@ -225,7 +225,9 @@ const getPublishedJobs = async (req, res) => {
     // Guard against a stale page number after a filter change or a delete.
     const currentPage = Math.min(requestedPage, totalPages);
 
+    // Public listing: never send internal staff references or batch targeting.
     let jobsQuery = Job.find(query)
+      .select('-createdBy -targetBatches -targetCourses')
       .populate('recommendedCourse', 'title slug category duration badge pricing')
       .sort(sortSpec);
     if (paginate) jobsQuery = jobsQuery.skip((currentPage - 1) * pageSize).limit(pageSize);
@@ -266,6 +268,7 @@ const getJobById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Job not found' });
     }
     const job = await Job.findById(req.params.id)
+      .select('-createdBy -targetBatches -targetCourses')
       .populate('recommendedCourse', 'title slug category duration badge pricing shortDescription highlights tools');
     if (!job) return res.status(404).json({ success: false, message: 'Job not found' });
     return res.status(200).json({ success: true, job });

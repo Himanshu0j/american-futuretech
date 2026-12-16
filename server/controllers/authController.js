@@ -22,14 +22,22 @@ const {
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const ACCOUNT_LOCK_MINUTES = 15;
 
-const generateToken = (id, sessionId) => {
+const generateToken = (id, sessionId, tokenVersion = 0) => {
   // Signing key comes from config/auth.js — there is no hardcoded fallback.
   // `sid` ties a student's token to the session row the admin activity view
-  // reads; staff tokens carry no session id.
-  return jwt.sign(sessionId ? { id, sid: sessionId } : { id }, getJwtSecret(), {
-    expiresIn: getJwtExpire(),
-  });
+  // reads; staff tokens carry no session id. `tv` is the account's token
+  // version, so a staff sign-out can revoke a copied token immediately.
+  return jwt.sign(
+    { id, ...(sessionId ? { sid: sessionId } : {}), tv: Number(tokenVersion) || 0 },
+    getJwtSecret(),
+    { expiresIn: getJwtExpire() },
+  );
 };
+
+// The lock is keyed to the caller's network so one attacker cannot lock a real
+// account for everyone else.
+const ipThrottleKey = (req) =>
+  crypto.createHash('sha256').update(String(req.ip || 'unknown')).digest('hex').slice(0, 24);
 
 // Same response for "no such user" and "wrong password" so the endpoint cannot
 // be used to discover which email addresses have accounts.
@@ -155,18 +163,39 @@ const login = async (req, res) => {
       return res.status(401).json(INVALID_CREDENTIALS);
     }
 
-    // Temporary account lock after repeated failures.
+    // Temporary lock, scoped to this account + network.
+    const throttleKey = ipThrottleKey(req);
+    const now = Date.now();
+    const freshCutoff = now - 24 * 60 * 60 * 1000;
+    const throttle = Array.isArray(user.loginThrottle) ? user.loginThrottle : [];
+    const bucket = throttle.find((entry) => entry.key === throttleKey);
+
+    if (bucket && bucket.lockUntil && bucket.lockUntil.getTime() > now) {
+      return res.status(423).json(lockResponse(bucket.lockUntil));
+    }
+
+    // Legacy account-wide lock set by the old code: let it expire naturally.
     if (user.isLocked && user.isLocked()) {
       return res.status(423).json(lockResponse(user.lockUntil));
     }
 
     const isMatch = await user.matchPassword(passwordValue);
     if (!isMatch) {
-      user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
+      // Drop stale buckets before adding this attempt.
+      user.loginThrottle = throttle.filter(
+        (entry) => (entry.lockUntil && entry.lockUntil.getTime() > freshCutoff) || entry.attempts > 0,
+      ).slice(-25);
 
-      if (user.failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
-        user.lockUntil = new Date(Date.now() + ACCOUNT_LOCK_MINUTES * 60 * 1000);
-        user.failedLoginAttempts = 0;
+      let entry = user.loginThrottle.find((item) => item.key === throttleKey);
+      if (!entry) {
+        user.loginThrottle.push({ key: throttleKey, attempts: 0, lockUntil: null });
+        entry = user.loginThrottle[user.loginThrottle.length - 1];
+      }
+      entry.attempts = (entry.attempts || 0) + 1;
+
+      if (entry.attempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+        entry.lockUntil = new Date(now + ACCOUNT_LOCK_MINUTES * 60 * 1000);
+        entry.attempts = 0;
         await user.save();
 
         await AuditLog.create({
@@ -175,10 +204,10 @@ const login = async (req, res) => {
           action: 'ACCOUNT_LOCKED',
           entity: 'User',
           entityId: user._id.toString(),
-          details: `Account locked for ${ACCOUNT_LOCK_MINUTES} minutes after ${MAX_FAILED_LOGIN_ATTEMPTS} failed login attempts (IP ${req.ip}).`,
+          details: `Account locked for ${ACCOUNT_LOCK_MINUTES} minutes for this network after ${MAX_FAILED_LOGIN_ATTEMPTS} failed login attempts (IP ${req.ip}).`,
         }).catch(() => {});
 
-        return res.status(423).json(lockResponse(user.lockUntil));
+        return res.status(423).json(lockResponse(entry.lockUntil));
       }
 
       await user.save();
@@ -193,7 +222,8 @@ const login = async (req, res) => {
     }
 
     // Successful sign-in clears the failure counters.
-    if (user.failedLoginAttempts || user.lockUntil) {
+    if ((user.loginThrottle && user.loginThrottle.length) || user.failedLoginAttempts || user.lockUntil) {
+      user.loginThrottle = [];
       user.failedLoginAttempts = 0;
       user.lockUntil = null;
       await user.save();
@@ -207,7 +237,7 @@ const login = async (req, res) => {
       await startStudentSession(user, req, sessionId);
     }
 
-    const token = generateToken(user._id, sessionId);
+    const token = generateToken(user._id, sessionId, user.tokenVersion || 0);
 
     return res.status(200).json({
       success: true,
@@ -264,6 +294,11 @@ const logout = async (req, res) => {
   try {
     if (isStudentUser(req.user)) {
       await endStudentSession(req.user._id, req.auth?.sid, 'logout');
+    } else {
+      // Staff tokens have no server-side session row, so bump the account's
+      // token version: every staff token issued before this sign-out is
+      // refused from now on.
+      await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
     }
     return res.status(200).json({ success: true, message: 'Signed out.' });
   } catch (error) {
@@ -646,6 +681,7 @@ const updateProfile = async (req, res) => {
       // brute-force lock should not keep the owner out of their own account.
       user.failedLoginAttempts = 0;
       user.lockUntil = null;
+      user.loginThrottle = [];
     }
 
     const passwordWasChanged = Boolean(newPassword);
@@ -656,7 +692,7 @@ const updateProfile = async (req, res) => {
       message: 'Profile updated successfully',
       // Changing a password revokes every previous session, so the caller gets a
       // replacement token instead of being logged out of the device they used.
-      ...(passwordWasChanged ? { token: generateToken(user._id) } : {}),
+      ...(passwordWasChanged ? { token: generateToken(user._id, null, user.tokenVersion || 0) } : {}),
       user: {
         id: user._id,
         name: user.name,

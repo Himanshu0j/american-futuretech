@@ -983,6 +983,13 @@ const stripGatewaySecrets = (settings) => {
   if (plain.paymentGateway) {
     delete plain.paymentGateway.secretKeyEncrypted;
     delete plain.paymentGateway.webhookSecretEncrypted;
+    // Hints and the live/test flag are for the signed-in admin screen only
+    // (/api/settings/payment-gateway). The public settings payload does not
+    // need to show which key is saved or what mode the gateway runs in.
+    delete plain.paymentGateway.secretKeyHint;
+    delete plain.paymentGateway.webhookSecretHint;
+    delete plain.paymentGateway.lastUpdatedBy;
+    delete plain.paymentGateway.mode;
   }
   return plain;
 };

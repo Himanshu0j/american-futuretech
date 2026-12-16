@@ -33,16 +33,18 @@ if (!fs.existsSync(clientUploadsDir)) {
  */
 const storage = multer.memoryStorage();
 
-// File filter: accept only standard image types
+// File filter: accept only standard raster image types. SVG is deliberately
+// NOT allowed: it is a document format that can carry script and is served from
+// this same origin, so an uploaded SVG could act as stored script.
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|webp|svg|gif/;
+  const allowedTypes = /jpeg|jpg|png|webp|gif/;
   const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedTypes.test(file.mimetype) || file.mimetype === 'image/svg+xml';
+  const mimetype = /^image\/(jpeg|jpg|png|webp|gif)$/i.test(file.mimetype) && allowedTypes.test(file.mimetype);
 
   if (extname && mimetype) {
     return cb(null, true);
   } else {
-    cb(new Error('Only valid image files (PNG, JPG, JPEG, WEBP, SVG, GIF) are permitted'));
+    cb(new Error('Only valid image files (PNG, JPG, JPEG, WEBP, GIF) are permitted'));
   }
 };
 
@@ -773,6 +775,9 @@ const serveStored = async (req, res, next) => {
     res.set('Content-Length', String(asset.size || asset.data.length));
     // Safe to cache hard: the filename already carries a timestamp + random suffix.
     res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    // Treat every stored asset as inert data, never as a page.
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
     return res.send(asset.data);
   } catch (err) {
     return next();

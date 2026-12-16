@@ -132,6 +132,7 @@ const run = async () => {
   user.password = newPassword; // hashed by the model, stamps passwordChangedAt
   user.failedLoginAttempts = 0;
   user.lockUntil = null;
+  user.loginThrottle = [];
   await user.save();
 
   await AuditLog.create({

@@ -76,6 +76,16 @@ const protect = async (req, res, next) => {
       });
     }
 
+    // Staff sign-out bumps tokenVersion, so a token that was copied before the
+    // sign-out is refused even though its 7-day expiry has not passed yet.
+    // Tokens issued before this field existed carry no `tv` and read as 0.
+    if (Number(decoded.tv || 0) !== Number(req.user.tokenVersion || 0)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Not authorized to access this route. Invalid or expired token.',
+      });
+    }
+
     /*
      * A student token is only valid while its server-side login session is open.
      * Without this, pressing Sign Out or an admin rotating the password ended
@@ -243,6 +253,8 @@ const identifyUser = async (req, res, next) => {
       const changedAtSeconds = Math.floor(user.passwordChangedAt.getTime() / 1000);
       if (changedAtSeconds > decoded.iat) return next();
     }
+
+    if (Number(decoded.tv || 0) !== Number(user.tokenVersion || 0)) return next();
 
     req.user = user;
   } catch (err) {

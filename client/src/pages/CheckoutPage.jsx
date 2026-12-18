@@ -716,7 +716,7 @@ export default function CheckoutPage() {
                     </div>
                     {/* The two seat deposits — tap to switch. $2,499 and $4,499
                         have their own cards below, so they are not repeated here. */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2" data-no-edit="true">
                       {SEAT_DEPOSIT_OPTIONS.map((option) => (
                         <button
                           key={option}
@@ -728,6 +728,7 @@ export default function CheckoutPage() {
                             resetCoupon();
                           }}
                           aria-pressed={tier === 'deposit' && depositAmount === option}
+                          data-no-edit="true"
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                             tier === 'deposit' && depositAmount === option
                               ? 'bg-[rgb(var(--tw-ink-900))] text-white border-[rgb(var(--tw-ink-900))]'

@@ -411,6 +411,14 @@ export default function PaymentsManager() {
                       {(p.student?.phone || p.phone) && (
                         <div className="text-[11px] text-slate-400 font-mono">{p.student?.phone || p.phone}</div>
                       )}
+                      {billingLines(p.billingAddress).length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-slate-800 text-[10px] text-slate-400 font-mono max-w-[260px] space-y-0.5">
+                          <div className="text-slate-300 uppercase tracking-wider">Candidate / billing details</div>
+                          {billingLines(p.billingAddress).map((line) => (
+                            <div key={line} className="break-words">{line}</div>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-5 font-sans text-slate-300">
                       {p.course?.title || p.courseTitle || 'Technical Program'}
@@ -563,7 +571,7 @@ export default function PaymentsManager() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
                   <div>
-                    <span className="text-slate-400 block">BILLING ADDRESS</span>
+                    <span className="text-slate-400 block">CANDIDATE / BILLING DETAILS (CHECKOUT FORM)</span>
                     {billingLines(selectedInvoice.billingAddress).length ? (
                       billingLines(selectedInvoice.billingAddress).map((line) => (
                         <div key={line} className="text-white">{line}</div>

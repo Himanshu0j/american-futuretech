@@ -55,6 +55,7 @@ import EnrollStudentForm, { emptyEnrollment } from './EnrollStudentForm';
 import JobForm, { emptyJob } from './JobForm';
 import UploadField from './UploadField';
 import StudentActivityPanel from './StudentActivityPanel';
+import StudentAvatar from '../../lms/StudentAvatar';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -1316,10 +1317,11 @@ export default function BatchWorkspace() {
                     <tr key={row.enrollmentId} className="hover:bg-white/[0.02]">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
-                          <img
-                            src={row.student?.avatar || '/images/avatars/default-avatar.webp'}
-                            alt=""
-                            className="w-7 h-7 rounded-full object-cover"
+                          <StudentAvatar
+                            src={row.student?.avatar}
+                            name={row.student?.name}
+                            className="w-7 h-7"
+                            textClassName="text-[10px]"
                           />
                           <div className="min-w-0">
                             <div className="text-[11px] font-semibold text-white truncate">{row.student?.name || 'Unknown'}</div>

@@ -607,14 +607,19 @@ const fulfillPaidCheckout = async ({ payment, session, clientUrl }) => {
 
   // 2. Create (or reuse) the student account. The temporary password is random
   //    per student and is only ever delivered by email.
-  let student = await User.findOne({ email: payment.email });
+  //    User emails are stored lowercase. A legacy order (or a different case)
+  //    otherwise misses the existing account and then fails the unique index on
+  //    create, leaving a paid student with no enrollment — so normalise first.
+  const studentEmail = String(payment.email || '').trim().toLowerCase();
+  if (studentEmail && payment.email !== studentEmail) payment.email = studentEmail;
+  let student = await User.findOne({ email: studentEmail });
   let tempPassword = null;
 
   if (!student) {
     tempPassword = generateSecurePassword();
     student = await User.create({
       name: payment.studentName,
-      email: payment.email,
+      email: studentEmail,
       password: tempPassword,
       phone: payment.phone || '',
       role: 'STUDENT',
@@ -666,7 +671,7 @@ const fulfillPaidCheckout = async ({ payment, session, clientUrl }) => {
     const batch = await Batch.findById(payment.batch);
     if (batch) {
       const alreadySeated = (batch.enrolledStudents || []).some(
-        (row) => String(row.email || '').toLowerCase() === payment.email,
+        (row) => String(row.email || '').trim().toLowerCase() === studentEmail,
       );
       if (!alreadySeated) {
         batch.enrolledStudents.push({

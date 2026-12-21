@@ -10,6 +10,19 @@ const initialsOf = (name) =>
     .join('')
     .toUpperCase() || 'ST';
 
+// An avatar must come from this site (or be a data: image). Older accounts still
+// store an external avatar URL; loading it only produces a CSP console error and
+// a broken image, so treat it as missing and show the initials right away.
+const imageAllowedByCsp = (value) => {
+  if (!value) return false;
+  if (value.startsWith('/') || value.startsWith('data:')) return true;
+  try {
+    return new URL(value, window.location.origin).origin === window.location.origin;
+  } catch (error) {
+    return false;
+  }
+};
+
 /**
  * Student photo with a real fallback.
  *
@@ -33,7 +46,7 @@ export default function StudentAvatar({
   }, [src]);
 
   const image = String(src || '').trim();
-  if (!image || failed) {
+  if (!imageAllowedByCsp(image) || failed) {
     return (
       <span
         aria-label={name ? `${name}'s profile photo` : 'Student profile photo'}

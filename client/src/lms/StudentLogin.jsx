@@ -25,7 +25,12 @@ export default function StudentLogin() {
         navigate('/student/dashboard');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid email or password.');
+      setError(
+        err.response?.data?.message ||
+          (err.response
+            ? 'Login failed. Please try again.'
+            : 'Could not reach the server. Check your internet connection and try again.'),
+      );
     } finally {
       setLoading(false);
     }

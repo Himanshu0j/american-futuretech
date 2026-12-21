@@ -9,27 +9,52 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchUser = async () => {
+    let cancelled = false;
+    const activeToken = token;
+
+    const fetchUser = async (attempt = 0) => {
       if (!token) {
         setLoading(false);
         return;
       }
       try {
-        const res = await api.get('/auth/me');
+        const res = await api.get('/auth/me', {
+          headers: { Authorization: `Bearer ${activeToken}` },
+        });
+        if (cancelled) return;
         if (res.data.success) {
           setUser(res.data.user);
         } else {
           logout();
         }
       } catch (err) {
-        console.error('Session verification failed:', err);
-        logout();
-      } finally {
-        setLoading(false);
+        if (cancelled) return;
+
+        // A newer login may have replaced this token while the request was in
+        // flight. A stale 401 belongs to the old session, never the new one.
+        const currentToken = localStorage.getItem('aft_admin_token') || localStorage.getItem('token');
+        if (currentToken && currentToken !== activeToken) return;
+
+        const status = err.response?.status;
+        if (status === 401 || status === 403) {
+          // The server explicitly rejected this token: the session really is over.
+          console.error('Session verification failed:', err);
+          logout();
+        } else if (attempt === 0) {
+          // Network drop or 5xx must not sign a student out mid-login. Retry once.
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          if (!cancelled) return fetchUser(1);
+        } else {
+          console.error('Session verification failed:', err);
+        }
       }
+      if (!cancelled) setLoading(false);
     };
 
     fetchUser();
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   const login = async (emailOrToken, passwordOrUser) => {

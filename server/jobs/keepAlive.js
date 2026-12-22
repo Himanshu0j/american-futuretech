@@ -6,16 +6,20 @@
  * cold start — boot + DB connect + first settings read — which is 2–10 seconds
  * of "website bhut slow" on every first visit after a quiet period.
  *
- * A tiny request to our own /api/health every 2 minutes keeps the app warm.
- * It is stateless and read-only, costs almost nothing, and the public health
- * route does no database write.
+ * The request must arrive through the platform's public proxy: Hostinger's
+ * idle timer only counts requests that come from outside (a ping to
+ * 127.0.0.1 kept the process busy but the app still exited with
+ * "no request in 300 seconds"). So this pings the public site origin's
+ * /api/health — stateless and read-only, no database write.
  *
  * Guards:
  *   KEEP_ALIVE_ENABLED=false   turn it off
  *   NODE_ENV !== production    off in local dev (nodemon restarts, tests)
  */
 
+const https = require('https');
 const http = require('http');
+const { resolveSiteOrigin } = require('../config/site');
 
 const DEFAULT_INTERVAL_MS = 2 * 60 * 1000;
 const START_DELAY_MS = 30 * 1000;
@@ -24,7 +28,7 @@ let keepAliveStatus = { armed: false, intervalMinutes: null, lastPingAt: null, l
 
 const getKeepAliveStatus = () => ({ ...keepAliveStatus });
 
-const startKeepAlive = (port) => {
+const startKeepAlive = () => {
   if (process.env.KEEP_ALIVE_ENABLED === 'false') {
     keepAliveStatus = { ...keepAliveStatus, armed: false };
     return null;
@@ -34,21 +38,20 @@ const startKeepAlive = (port) => {
 
   const configured = Number(process.env.KEEP_ALIVE_INTERVAL_MS);
   const intervalMs = Number.isFinite(configured) && configured >= 60 * 1000 ? configured : DEFAULT_INTERVAL_MS;
-  const targetPort = Number(port) || Number(process.env.PORT) || 5000;
+  const origin = resolveSiteOrigin();
+  const target = new URL('/api/health', origin);
+  const client = target.protocol === 'http:' ? http : https;
 
   const ping = () => {
-    const req = http.get(
-      { host: '127.0.0.1', port: targetPort, path: '/api/health', timeout: 15000 },
-      (res) => {
-        res.resume();
-        keepAliveStatus.lastPingAt = new Date().toISOString();
-        if (res.statusCode >= 200 && res.statusCode < 400) {
-          keepAliveStatus.lastOkAt = keepAliveStatus.lastPingAt;
-        } else {
-          keepAliveStatus.failures += 1;
-        }
-      },
-    );
+    const req = client.get(target, { timeout: 20000 }, (res) => {
+      res.resume();
+      keepAliveStatus.lastPingAt = new Date().toISOString();
+      if (res.statusCode >= 200 && res.statusCode < 400) {
+        keepAliveStatus.lastOkAt = keepAliveStatus.lastPingAt;
+      } else {
+        keepAliveStatus.failures += 1;
+      }
+    });
     req.on('timeout', () => req.destroy(new Error('keep-alive timeout')));
     req.on('error', () => {
       keepAliveStatus.lastPingAt = new Date().toISOString();
@@ -68,7 +71,7 @@ const startKeepAlive = (port) => {
     lastOkAt: null,
     failures: 0,
   };
-  console.log(`[Keep Alive] armed — pinging /api/health on port ${targetPort} every ${Math.round(intervalMs / 60000)} min`);
+  console.log(`[Keep Alive] armed — pinging ${target.href} every ${Math.round(intervalMs / 60000)} min`);
 
   return {
     stop() {

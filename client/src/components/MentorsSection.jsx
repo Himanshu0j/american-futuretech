@@ -16,28 +16,28 @@ const MENTORS = [
     role: 'Data Science',
     focus: 'Python, ML systems, model evaluation',
     years: '11 yrs',
-    image: '/images/mentors/mentor-ananya.jpg',
+    image: '/images/mentors/mentor-ananya.webp',
   },
   {
     name: 'Daniel Reyes',
     role: 'Cloud & DevOps',
     focus: 'Kubernetes, CI/CD, platform reliability',
     years: '9 yrs',
-    image: '/images/mentors/mentor-daniel.jpg',
+    image: '/images/mentors/mentor-daniel.webp',
   },
   {
     name: 'Marcus Feld',
     role: 'Cybersecurity',
     focus: 'Threat detection, incident response',
     years: '13 yrs',
-    image: '/images/mentors/mentor-marcus.jpg',
+    image: '/images/mentors/mentor-marcus.webp',
   },
   {
     name: 'Sofia Lindqvist',
     role: 'AI Engineering',
     focus: 'LLM agents, RAG pipelines, evaluation',
     years: '8 yrs',
-    image: '/images/mentors/mentor-sofia.jpg',
+    image: '/images/mentors/mentor-sofia.webp',
   },
 ];
 

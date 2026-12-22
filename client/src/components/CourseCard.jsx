@@ -16,6 +16,7 @@ import {
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { formatSeatDeposit } from '../lib/seatDeposit';
 import { TOOL_LOGOS, findToolLogo } from '../data/courseContentData';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 /**
  * The one course card the whole site renders.
@@ -129,7 +130,7 @@ function posterImage(course) {
   if (text.includes('agentic') || text.includes('generative')) return '/images/course-agentic-ai.jpg';
   if (text.includes('cyber') || text.includes('security') || text.includes('hacking')) return '/images/course-cybersecurity.jpg';
   if (text.includes('data') || text.includes('intelligence') || text.includes('ai')) return '/images/course-data-science.jpg';
-  return '/images/classroom-lab.jpg';
+  return '/images/classroom-lab.webp';
 }
 
 /**
@@ -207,7 +208,7 @@ export default function CourseCard({ course, settings, className = '' }) {
             nothing is cropped on any screen. */}
         <div className="lg:col-span-5 relative aspect-[3/2] lg:aspect-auto lg:min-h-[272px] overflow-hidden bg-[rgb(var(--tw-ink-950))]">
           <img
-            src={posterImage(course)}
+            src={optimizedImageUrl(posterImage(course), 900)}
             alt=""
             className="absolute inset-0 w-full h-full object-contain object-center lg:object-cover group-hover:scale-[1.03] transition-transform duration-700"
             loading="lazy"

@@ -27,21 +27,21 @@ export const DEFAULT_SITE_IMAGES = {
   // Entry 1 is the tall lead photo; 2 and 3 sit stacked beside it.
   feature: [
     {
-      image: '/images/classroom-lab.jpg',
+      image: '/images/classroom-lab.webp',
       caption: 'Live cohort lab — mentors on screen, code on yours',
       alt: 'Live online cohort lab with mentors and learners',
       order: 1,
       active: true,
     },
     {
-      image: '/images/mentorship-session.jpg',
+      image: '/images/mentorship-session.webp',
       caption: 'Weekly 1-on-1 mentor review',
       alt: 'One-on-one mentorship review session',
       order: 2,
       active: true,
     },
     {
-      image: '/images/fellows-collaborating.jpg',
+      image: '/images/fellows-collaborating.webp',
       caption: 'Capstone team shipping together',
       alt: 'Fellows collaborating on a capstone project',
       order: 3,
@@ -50,7 +50,7 @@ export const DEFAULT_SITE_IMAGES = {
   ],
   gallery: [
     {
-      image: '/images/hero-graduation.jpg',
+      image: '/images/hero-graduation.webp',
       caption: 'Fellowship graduation day',
       alt: 'Graduates celebrating fellowship completion',
       order: 1,
@@ -64,7 +64,7 @@ export const DEFAULT_SITE_IMAGES = {
       active: true,
     },
     {
-      image: '/images/career-acceleration.jpg',
+      image: '/images/career-acceleration.webp',
       caption: 'Career acceleration workshop',
       alt: 'Career acceleration workshop in progress',
       order: 3,
@@ -78,7 +78,7 @@ export const DEFAULT_SITE_IMAGES = {
       active: true,
     },
     {
-      image: '/images/hero-innovator.jpg',
+      image: '/images/hero-innovator.webp',
       caption: 'Innovation sprint week',
       alt: 'Learner working through an innovation sprint',
       order: 5,
@@ -92,7 +92,7 @@ export const DEFAULT_SITE_IMAGES = {
       active: true,
     },
     {
-      image: '/images/hero-technologist.jpg',
+      image: '/images/hero-technologist.webp',
       caption: 'Hands-on lab environment',
       alt: 'Learner in a hands-on technology lab',
       order: 7,

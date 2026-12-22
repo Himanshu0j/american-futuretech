@@ -411,6 +411,12 @@ app.get('/sitemap.xml', async (req, res, next) => {
 // card image started 404-ing days after the admin uploaded it.
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
   setHeaders: (res) => {
+    // Uploaded filenames carry a timestamp + random suffix and never change.
+    // Without this the disk copy was served with no cache directive at all and
+    // revalidated on every page view.
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('CDN-Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Surrogate-Control', 'public, max-age=31536000, immutable');
     // Uploaded files are data, never a page: stop the browser from sniffing a
     // type and lock down any legacy SVG that still sits in the media library.
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -549,6 +555,19 @@ const serveClientHtml = async (req, res, next) => {
        */
       scripts.push(`<script id="aft-courses-bootstrap" type="application/json">${escape({ courses: courses.courses, count: courses.count, at })}</script>`);
     }
+    /*
+     * The home page hero photo is the first thing a visitor sees, but React can
+     * only start fetching it after the JS chunk has downloaded and rendered.
+     * Announcing it in the HTML lets the browser start the download at once.
+     * Only the matching crop is announced per screen width; every other route
+     * skips this, so a sub-page never pays for the homepage photo.
+     */
+    if (req.path === '/') {
+      scripts.unshift(
+        '<link rel="preload" as="image" href="/images/hero-graduation.webp" type="image/webp" fetchpriority="high" media="(min-width: 640px)" />',
+        '<link rel="preload" as="image" href="/images/hero-graduation-phone.webp" type="image/webp" fetchpriority="high" media="(max-width: 639px)" />',
+      );
+    }
     const injected = `${scripts.join('\n')}\n`;
     return res.type('html').send(html.includes('</head>') ? html.replace('</head>', `${injected}</head>`) : html + injected);
   } catch (error) {
@@ -573,6 +592,14 @@ if (process.env.NODE_ENV === 'production') {
       setHeaders: (res, filePath) => {
         if (/[/\\]assets[/\\]/.test(filePath)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          res.setHeader('CDN-Cache-Control', 'public, max-age=31536000, immutable');
+          return;
+        }
+        // Uploaded images copied into the build keep the same hard cache as the
+        // route that serves them from disk/DB.
+        if (/[/\\]uploads[/\\]/.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          res.setHeader('CDN-Cache-Control', 'public, max-age=31536000, immutable');
           return;
         }
         /*
@@ -590,6 +617,7 @@ if (process.env.NODE_ENV === 'production') {
          */
         if (/[/\\]images[/\\]/.test(filePath)) {
           res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=604800');
+          res.setHeader('CDN-Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
         }
       },
     }));

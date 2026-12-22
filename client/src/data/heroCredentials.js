@@ -16,7 +16,7 @@ export const MICROSOFT_LOGO = '/images/microsoft-logo.svg';
  * GRC track. The artwork has its own light plate, so the hero panel puts it on
  * a white tile instead of dropping a pale square onto the dark card.
  */
-export const AIGP_LOGO = '/images/aigp-badge.png';
+export const AIGP_LOGO = '/images/aigp-badge.webp';
 
 /** Used for the GRC track, which earns the course's own AIGP/GRC certificate. */
 export const GRC_KEYWORDS = ['grc', 'governance', 'compliance'];

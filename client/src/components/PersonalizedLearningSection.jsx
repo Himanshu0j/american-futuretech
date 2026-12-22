@@ -83,13 +83,13 @@ export default function PersonalizedLearningSection({ onOpenLeadModal }) {
               {/* Sourced Image Showcase */}
               <div className="relative my-8 rounded-2xl overflow-hidden border border-slate-700/60 shadow-xl group">
                 <img
-                  src="/static/images/oneonone.png"
+                  src="/static/images/oneonone.webp"
                   alt="Personalized 1-on-1 Mentorship Session at American FutureTech"
                   className="w-full h-56 sm:h-72 object-cover transition-transform duration-700 group-hover:scale-105"
                   loading="lazy"
                   onError={(e) => {
-                    // Fallback to about-hero if oneonone.png is not loaded
-                    e.target.src = "/static/images/industry.png";
+                    // Fallback to about-hero if oneonone.webp is not loaded
+                    e.target.src = "/static/images/industry.webp";
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />

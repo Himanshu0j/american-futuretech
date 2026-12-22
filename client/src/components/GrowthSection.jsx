@@ -84,7 +84,7 @@ export default function GrowthSection() {
             <div className="relative flex justify-center lg:justify-end">
               <div className="relative w-[78%] overflow-hidden rounded-[200px_200px_28px_28px] ring-1 ring-[rgb(var(--tw-ink-900)/10%)] shadow-[0_40px_70px_-40px_rgba(15,27,17,0.6)] sm:w-[66%] lg:w-[72%]">
                 <img
-                  src="/images/career-acceleration.jpg"
+                  src="/images/career-acceleration.webp"
                   alt="A graduate holding a laptop by a window"
                   width="534"
                   height="800"

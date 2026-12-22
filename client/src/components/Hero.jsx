@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 // Remote working professionals on the job — served from /public so the photo is
 // not bundled into the JS chunk, and cropped to this card's own aspect ratio (see
 // scratch/build-hero-image.py) so `object-cover` never eats the subject.
-const HERO_WORKSPACE_IMG = '/images/hero-innovator.jpg';
-const HERO_WORKSPACE_IMG_TALL = '/images/hero-innovator-tall.jpg';
+const HERO_WORKSPACE_IMG = '/images/hero-innovator.webp';
+const HERO_WORKSPACE_IMG_TALL = '/images/hero-innovator-tall.webp';
 
 // The promo clip that ships with the site (client/public/videos/hero.mp4). It
 // plays in the cockpit's Flagship Studio frame in place of the photograph;
@@ -20,10 +20,10 @@ const BUNDLED_HERO_POSTER = '/videos/hero-poster.jpg';
 // is the section's own background now (not a card): a wide crop for desktop and
 // a portrait crop so narrow screens are not squeezed into an unreadable sliver
 // (see scratch/build-hero-banner.py).
-const HERO_BANNER_IMG = '/images/hero-graduation.jpg';
+const HERO_BANNER_IMG = '/images/hero-graduation.webp';
 // Phone crop: square, framed from the thrown caps down to the gowns, so the
 // faces land at ~24-59% of the frame and the copy can start right below them.
-const HERO_BANNER_IMG_PHONE = '/images/hero-graduation-phone.jpg';
+const HERO_BANNER_IMG_PHONE = '/images/hero-graduation-phone.webp';
 
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { formatSeatDeposit } from '../lib/seatDeposit';
@@ -182,7 +182,7 @@ export default function Hero({ onOpenLeadModal, onExploreCourses }) {
                 390x844 the column's own top IS the header's edge, so the band
                 simply starts there and the whole photograph is on screen. */}
             <div
-              className="anim-hero-banner sm:hidden -z-10 absolute inset-x-0 top-0 -mx-4 h-[calc(58vw_+_272px)] overflow-hidden pointer-events-none bg-[url('/images/hero-graduation-phone.jpg')] bg-cover bg-top bg-no-repeat sm:bg-none"
+              className="anim-hero-banner sm:hidden -z-10 absolute inset-x-0 top-0 -mx-4 h-[calc(58vw_+_272px)] overflow-hidden pointer-events-none bg-[url('/images/hero-graduation-phone.webp')] bg-cover bg-top bg-no-repeat sm:bg-none"
               aria-hidden="true"
             >
               {/* The band's height is tied to the copy rather than to a fixed
@@ -252,17 +252,17 @@ export default function Hero({ onOpenLeadModal, onExploreCourses }) {
               <div className="flex -space-x-2.5 overflow-hidden">
                 <img
                   className="inline-block h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 object-cover shadow-2xs"
-                  src="/images/hero-technologist.jpg"
+                  src="/images/hero-technologist.webp"
                   alt="Fellow Alum"
                 />
                 <img
                   className="inline-block h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 object-cover shadow-2xs"
-                  src="/images/fellows-collaborating.jpg"
+                  src="/images/fellows-collaborating.webp"
                   alt="Fellow Alum"
                 />
                 <img
                   className="inline-block h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 object-cover shadow-2xs"
-                  src="/images/mentorship-session.jpg"
+                  src="/images/mentorship-session.webp"
                   alt="Fellow Alum"
                 />
                 <div className="inline-flex h-9 w-9 rounded-full ring-2 ring-white dark:ring-slate-800 bg-blue-900 text-blue-200 font-bold text-[10px] items-center justify-center shadow-2xs font-mono">

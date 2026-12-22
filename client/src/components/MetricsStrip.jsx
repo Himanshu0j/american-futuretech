@@ -53,14 +53,14 @@ export default function MetricsStrip() {
     {
       title: 'Live Expert Mentorship',
       subtext: 'Weekly 1-on-1 reviews with serving Principal Engineers & tech leads',
-      image: '/images/mentorship-session.jpg',
+      image: '/images/mentorship-session.webp',
       icon: Users2,
       badge: 'Direct Mentorship',
     },
     {
       title: 'Live Interactive Class',
       subtext: 'Instructor-led weekend labs, live debugging & real production codebases',
-      image: '/images/classroom-lab.jpg',
+      image: '/images/classroom-lab.webp',
       icon: Video,
       badge: 'Instructor-Led',
       emphasise: true,
@@ -68,7 +68,7 @@ export default function MetricsStrip() {
     {
       title: 'Job Placement Assistant',
       subtext: 'ATS resume engineering, mock hiring panels & direct partner referrals',
-      image: '/images/fellows-collaborating.jpg',
+      image: '/images/fellows-collaborating.webp',
       icon: Briefcase,
       badge: 'Placement Support',
     },

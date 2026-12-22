@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowUpRight } from 'lucide-react';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 /**
  * "What our learners say" — three speech bubbles.
@@ -123,7 +124,7 @@ export default function LearnerVoicesSection() {
               <figcaption className="aft-bubble__who mt-4 flex items-center gap-3">
                 {story.photo ? (
                   <img
-                    src={story.photo}
+                    src={optimizedImageUrl(story.photo, 80)}
                     alt=""
                     width="40"
                     height="40"

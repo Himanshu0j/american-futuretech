@@ -315,6 +315,8 @@ router.get('/video/:file', async (req, res, next) => {
     res.set('Accept-Ranges', 'bytes');
     // The id never changes for a given upload, so this can be cached hard.
     res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('Surrogate-Control', 'public, max-age=31536000, immutable');
 
     const range = req.headers.range;
     if (range) {
@@ -522,6 +524,8 @@ router.get('/document/:file', async (req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Accept-Ranges', 'bytes');
     res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('Surrogate-Control', 'public, max-age=31536000, immutable');
 
     const range = req.headers.range;
     if (range) {
@@ -756,6 +760,73 @@ router.delete('/media/:filename', protect, checkPermission('MEDIA_DELETE'), asyn
   }
 });
 
+/*
+ * ── On-the-fly image optimisation ──────────────────────────────────────────
+ *
+ * Admin uploads arrive at their original size: several course cards and alumni
+ * photos on the live site are 300–750 kB phone JPEGs, and the home page asks
+ * for a dozen of them at once. That is what made "images slow load hoti hain".
+ *
+ * Every uploaded JPEG/PNG/WebP above 40 kB is now sent as a WebP capped at
+ * 1200 px wide (the largest place an upload is drawn). A caller can ask for a
+ * smaller copy with `?w=80` (small avatars) or `?w=900` (course cards). The
+ * resize happens once, is cached in memory for the life of the process, and is
+ * then cached by the browser and the CDN for a year because the filename is
+ * already unique. If sharp is unavailable or a file cannot be decoded, the
+ * original bytes are served — the image never disappears.
+ */
+let sharp = null;
+try {
+  sharp = require('sharp');
+} catch (error) {
+  console.warn('[Uploads] Image optimisation disabled (sharp unavailable):', error.message);
+}
+
+const OPTIMIZABLE_IMAGE = /\.(jpe?g|png|webp)$/i;
+const OPTIMIZE_MIN_BYTES = 40 * 1024;
+const OPTIMIZE_DEFAULT_WIDTH = 1200;
+const OPTIMIZE_MAX_WIDTH = 1600;
+const OPTIMIZE_CACHE_MAX = 200;
+const optimizeCache = new Map();
+
+const setImmutableAssetCache = (res) => {
+  // Safe to cache hard: the filename already carries a timestamp + random suffix.
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  // Explicit CDN directives so the edge keeps the bytes instead of asking Node
+  // (and MongoDB) for the same photo on every visit.
+  res.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
+  res.set('Surrogate-Control', 'public, max-age=31536000, immutable');
+};
+
+const optimizeUpload = async (filename, buffer, width) => {
+  if (!sharp || !OPTIMIZABLE_IMAGE.test(filename)) return null;
+  const key = `${filename}:${width}`;
+  if (optimizeCache.has(key)) {
+    const hit = optimizeCache.get(key);
+    // Refresh LRU position.
+    optimizeCache.delete(key);
+    optimizeCache.set(key, hit);
+    return hit;
+  }
+  try {
+    const data = await sharp(buffer)
+      .rotate()
+      .resize({ width, withoutEnlargement: true, fit: 'inside' })
+      .webp({ quality: 72, effort: 4 })
+      .toBuffer();
+    if (data.length >= buffer.length) return null;
+    const result = { data, mimetype: 'image/webp' };
+    if (optimizeCache.size >= OPTIMIZE_CACHE_MAX) {
+      optimizeCache.delete(optimizeCache.keys().next().value);
+    }
+    optimizeCache.set(key, result);
+    return result;
+  } catch (error) {
+    console.warn(`[Uploads] Could not optimise ${filename}:`, error.message);
+    return null;
+  }
+};
+
 /**
  * Last-resort handler for /uploads/<file>, mounted after the static middleware.
  *
@@ -771,14 +842,31 @@ const serveStored = async (req, res, next) => {
     const asset = await UploadedAsset.findOne({ filename }).select('data mimetype size');
     if (!asset || !asset.data) return next();
 
-    res.set('Content-Type', asset.mimetype || 'application/octet-stream');
-    res.set('Content-Length', String(asset.size || asset.data.length));
-    // Safe to cache hard: the filename already carries a timestamp + random suffix.
-    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    const buffer = asset.data;
+    let body = buffer;
+    let contentType = asset.mimetype || 'application/octet-stream';
+
+    const requestedWidth = Number.parseInt(String(req.query.w || ''), 10);
+    const explicitWidth = Number.isFinite(requestedWidth) && requestedWidth >= 32;
+    const width = explicitWidth
+      ? Math.min(OPTIMIZE_MAX_WIDTH, requestedWidth)
+      : OPTIMIZE_DEFAULT_WIDTH;
+
+    if (req.method === 'GET' && (explicitWidth || buffer.length >= OPTIMIZE_MIN_BYTES)) {
+      const optimized = await optimizeUpload(filename, buffer, width);
+      if (optimized) {
+        body = optimized.data;
+        contentType = optimized.mimetype;
+      }
+    }
+
+    res.set('Content-Type', contentType);
+    res.set('Content-Length', String(body.length));
+    setImmutableAssetCache(res);
     // Treat every stored asset as inert data, never as a page.
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-    return res.send(asset.data);
+    return res.send(body);
   } catch (err) {
     return next();
   }

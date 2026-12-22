@@ -420,7 +420,7 @@ export default function LearningJourney() {
                   {/* Contextual Masterclass Photo Header */}
                   <div className="relative rounded-xl overflow-hidden h-28 border border-gray-200 group">
                     <img
-                      src="/images/classroom-lab.jpg"
+                      src="/images/classroom-lab.webp"
                       alt="Curriculum & Masterclass Environment"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />

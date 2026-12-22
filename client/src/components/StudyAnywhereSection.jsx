@@ -27,7 +27,7 @@ export default function StudyAnywhereSection() {
           <div className="relative lg:col-span-6">
             <div className="overflow-hidden rounded-[26px] shadow-[0_28px_60px_-32px_rgba(150,26,26,0.5)] ring-1 ring-white/25">
               <img
-                src="/images/scenes/study-desk.jpg"
+                src="/images/scenes/study-desk.webp"
                 alt="A laptop, open notebook and coffee on a wooden desk"
                 width="1000"
                 height="667"

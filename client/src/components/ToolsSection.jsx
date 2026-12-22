@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { optimizedImageUrl } from '../lib/imageUrl';
 import BulletContent from './common/BulletContent';
 
 /*
@@ -223,7 +224,7 @@ export default function ToolsSection() {
                   <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2 flex items-center justify-center group-hover:scale-105 transition-transform overflow-hidden">
                     {tool.logo ? (
                       <img
-                        src={tool.logo}
+                        src={optimizedImageUrl(tool.logo, 96)}
                         alt={tool.name}
                         className="w-full h-full object-contain"
                         onError={(e) => {
@@ -367,7 +368,7 @@ export default function ToolsSection() {
                     <div className="flex items-center justify-between mb-2">
                       <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 flex items-center justify-center overflow-hidden">
                         {tool.logo ? (
-                          <img src={tool.logo} alt={tool.name} className="w-full h-full object-contain" />
+                          <img src={optimizedImageUrl(tool.logo, 96)} alt={tool.name} className="w-full h-full object-contain" />
                         ) : (
                           <span className="text-[10px] font-bold text-blue-600">{tool.name?.slice(0, 2)}</span>
                         )}

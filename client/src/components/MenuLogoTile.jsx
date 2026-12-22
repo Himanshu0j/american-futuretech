@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 /**
  * The square tile in front of every row of the header's CAREER PROGRAMS
@@ -58,7 +59,7 @@ export default function MenuLogoTile({ src = '', title = '', size = 'md', classN
     >
       {image && !failed ? (
         <img
-          src={image}
+          src={optimizedImageUrl(image, 96)}
           alt=""
           className="w-full h-full object-contain p-0.5"
           loading="lazy"

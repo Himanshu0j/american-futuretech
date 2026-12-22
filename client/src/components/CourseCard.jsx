@@ -208,7 +208,7 @@ export default function CourseCard({ course, settings, className = '' }) {
             nothing is cropped on any screen. */}
         <div className="lg:col-span-5 relative aspect-[3/2] lg:aspect-auto lg:min-h-[272px] overflow-hidden bg-[rgb(var(--tw-ink-950))]">
           <img
-            src={optimizedImageUrl(posterImage(course), 900)}
+            src={optimizedImageUrl(posterImage(course), 640)}
             alt=""
             className="absolute inset-0 w-full h-full object-contain object-center lg:object-cover group-hover:scale-[1.03] transition-transform duration-700"
             loading="lazy"
@@ -282,7 +282,7 @@ export default function CourseCard({ course, settings, className = '' }) {
                     ${index < tools.length - (tools.length % 2 === 0 ? 2 : 1) ? 'border-b' : ''}`}
                   >
                     {tool.logo ? (
-                      <img src={tool.logo} alt="" className="w-[18px] h-[18px] shrink-0 object-contain" loading="lazy" decoding="async" />
+                      <img src={optimizedImageUrl(tool.logo, 64)} alt="" className="w-[18px] h-[18px] shrink-0 object-contain" loading="lazy" decoding="async" />
                     ) : (
                       <span className="w-[18px] h-[18px] shrink-0 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[8px] font-bold flex items-center justify-center">
                         {initials(tool.name)}
@@ -360,7 +360,7 @@ export default function CourseCard({ course, settings, className = '' }) {
           <div key={title} className="flex items-center gap-2 min-w-0">
             <span className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-[rgb(var(--tw-ink-900))] to-[rgb(var(--tw-blue-700))] flex items-center justify-center shadow-sm overflow-hidden">
               {image ? (
-                <img src={image} alt="" className="w-5 h-5 object-contain" loading="lazy" decoding="async" />
+                <img src={optimizedImageUrl(image, 64)} alt="" className="w-5 h-5 object-contain" loading="lazy" decoding="async" />
               ) : (
                 <Icon className="w-3.5 h-3.5 text-white" />
               )}

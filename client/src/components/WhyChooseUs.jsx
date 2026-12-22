@@ -24,6 +24,7 @@ import lmsCodeReviewSvg from '../assets/illustrations/lms/lms-code-review.svg';
 import lmsProgressDataSvg from '../assets/illustrations/lms/lms-progress-data.svg';
 import lmsCertificateSvg from '../assets/illustrations/lms/lms-certificate.svg';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 // Admin → Settings → Credentials Showcase. Every string below has a coded
 // default, so the block renders correctly before the team saves anything.
@@ -416,7 +417,7 @@ export default function WhyChooseUs() {
               <div className="p-6 rounded-2xl bg-white border-2 border-[rgb(var(--tw-ink-900)/15%)] shadow-xl text-left space-y-4 relative z-10 shimmer-active aft-lift">
                 {certificate.image ? (
                   <img
-                    src={certificate.image}
+                    src={optimizedImageUrl(certificate.image, 640)}
                     alt={`${certificate.holderName} certificate`}
                     className="w-full rounded-xl object-contain"
                   />
@@ -485,7 +486,7 @@ export default function WhyChooseUs() {
                   <div className="flex flex-col items-center text-center gap-3">
                     {story.photo ? (
                       <img
-                        src={story.photo}
+                        src={optimizedImageUrl(story.photo, 160)}
                         alt={story.name}
                         className="w-16 h-16 rounded-full object-cover border-2 border-[rgb(var(--tw-gold-500))]"
                       />

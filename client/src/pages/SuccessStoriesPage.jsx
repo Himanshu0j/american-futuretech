@@ -6,6 +6,7 @@ import PageBanner from '../components/PageBanner';
 import TrustMarquee from '../components/TrustMarquee';
 import Footer from '../components/Footer';
 import { Link } from 'react-router-dom';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 /**
  * Cards visible at once. The carousel is measured in whole cards, so every
@@ -290,7 +291,7 @@ export default function SuccessStoriesPage() {
 
                           <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
                             <img
-                              src={story.photo}
+                              src={optimizedImageUrl(story.photo, 160)}
                               alt={story.studentName}
                               loading={storyIndex < visibleCount * 2 ? 'eager' : 'lazy'}
                               onError={(event) => {

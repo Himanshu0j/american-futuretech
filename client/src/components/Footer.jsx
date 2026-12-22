@@ -3,6 +3,7 @@ import { ShieldCheck, Mail, Phone, MapPin, Award, ArrowRight, Clock, Linkedin, Y
 import { Link } from 'react-router-dom';
 import useCompanyInfo from '../hooks/useCompanyInfo';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 /**
  * Live clock for the head-office timezone (Wyoming = America/Denver).
@@ -180,7 +181,7 @@ export default function Footer({ onOpenLeadModal }) {
               {footer.logoPlate !== false ? (
                 <span className="inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-white/30">
                   <img
-                    src={logoForPlate}
+                    src={optimizedImageUrl(logoForPlate, 320)}
                     alt={company.name || 'American FutureTech'}
                     style={{ width: `${logoWidth}px`, height: 'auto' }}
                     className="max-w-full object-contain"
@@ -188,7 +189,7 @@ export default function Footer({ onOpenLeadModal }) {
                 </span>
               ) : (
                 <img
-                  src={footer.logo}
+                  src={optimizedImageUrl(footer.logo, 320)}
                   alt={company.name || 'American FutureTech'}
                   style={{ width: `${logoWidth}px`, height: 'auto' }}
                   className="max-w-full object-contain"

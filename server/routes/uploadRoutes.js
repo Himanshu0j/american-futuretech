@@ -834,43 +834,97 @@ const optimizeUpload = async (filename, buffer, width) => {
  * which is exactly the case after a redeploy wiped the disk: the file is still in
  * MongoDB, so a stored logo or card image keeps rendering instead of 404-ing.
  */
+const UPLOAD_DISK_DIRS = [serverUploadsDir, clientUploadsDir, clientDistUploadsDir];
+
+/** Read an uploaded file from the durable store, or the disk copy as fallback. */
+const loadAssetBuffer = async (filename) => {
+  const asset = await UploadedAsset.findOne({ filename }).select('data mimetype size');
+  if (asset && asset.data) {
+    return { buffer: asset.data, mimetype: asset.mimetype || 'application/octet-stream' };
+  }
+  for (const dir of UPLOAD_DISK_DIRS) {
+    try {
+      const filePath = path.join(dir, filename);
+      if (fs.existsSync(filePath)) {
+        const buffer = await fs.promises.readFile(filePath);
+        const mimetype =
+          EXTENSION_MIME[path.extname(filename).toLowerCase()] || 'application/octet-stream';
+        return { buffer, mimetype };
+      }
+    } catch (error) {
+      /* try the next copy */
+    }
+  }
+  return null;
+};
+
+/** Send a stored upload, resized to WebP when beneficial. Returns false if missing. */
+const sendStoredImage = async (req, res, filename) => {
+  const found = await loadAssetBuffer(filename);
+  if (!found) return false;
+
+  const buffer = found.buffer;
+  let body = buffer;
+  let contentType = found.mimetype;
+
+  const requestedWidth = Number.parseInt(String(req.query.w || ''), 10);
+  const explicitWidth = Number.isFinite(requestedWidth) && requestedWidth >= 32;
+  const width = explicitWidth
+    ? Math.min(OPTIMIZE_MAX_WIDTH, requestedWidth)
+    : OPTIMIZE_DEFAULT_WIDTH;
+
+  if (req.method === 'GET' && (explicitWidth || buffer.length >= OPTIMIZE_MIN_BYTES)) {
+    const optimized = await optimizeUpload(filename, buffer, width);
+    if (optimized) {
+      body = optimized.data;
+      contentType = optimized.mimetype;
+    }
+  }
+
+  res.set('Content-Type', contentType);
+  res.set('Content-Length', String(body.length));
+  setImmutableAssetCache(res);
+  // Treat every stored asset as inert data, never as a page.
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  return res.send(body);
+};
+
 const serveStored = async (req, res, next) => {
   try {
-    const filename = path.basename(String(req.params.filename || ''));
+    const filename = safeFilename(req.params.filename);
     if (!filename) return next();
-
-    const asset = await UploadedAsset.findOne({ filename }).select('data mimetype size');
-    if (!asset || !asset.data) return next();
-
-    const buffer = asset.data;
-    let body = buffer;
-    let contentType = asset.mimetype || 'application/octet-stream';
-
-    const requestedWidth = Number.parseInt(String(req.query.w || ''), 10);
-    const explicitWidth = Number.isFinite(requestedWidth) && requestedWidth >= 32;
-    const width = explicitWidth
-      ? Math.min(OPTIMIZE_MAX_WIDTH, requestedWidth)
-      : OPTIMIZE_DEFAULT_WIDTH;
-
-    if (req.method === 'GET' && (explicitWidth || buffer.length >= OPTIMIZE_MIN_BYTES)) {
-      const optimized = await optimizeUpload(filename, buffer, width);
-      if (optimized) {
-        body = optimized.data;
-        contentType = optimized.mimetype;
-      }
-    }
-
-    res.set('Content-Type', contentType);
-    res.set('Content-Length', String(body.length));
-    setImmutableAssetCache(res);
-    // Treat every stored asset as inert data, never as a page.
-    res.set('X-Content-Type-Options', 'nosniff');
-    res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-    return res.send(body);
+    const sent = await sendStoredImage(req, res, filename);
+    if (!sent) return next();
   } catch (err) {
     return next();
   }
 };
+
+/**
+ * Public image route used by the site (via `optimizedImageUrl`).
+ *
+ * It lives under `/api/upload/img/` on purpose: the plain `/uploads/` URLs of
+ * older images are pinned in the CDN cache with the old full-size JPEG bytes
+ * (cached before resizing existed, and query strings do not break that cache),
+ * so the browser had no way to ask for a smaller copy of them. A fresh path
+ * lets every upload go through the resize + WebP step and the current cache
+ * headers. If a file is missing from both stores, fall back to the old URL so
+ * an image can never disappear.
+ */
+const serveOptimized = async (req, res, next) => {
+  try {
+    const filename = safeFilename(req.params.filename);
+    if (!filename) return next();
+    const sent = await sendStoredImage(req, res, filename);
+    if (sent) return undefined;
+    return res.redirect(302, `/uploads/${encodeURIComponent(filename)}`);
+  } catch (err) {
+    return next();
+  }
+};
+
+router.get('/img/:filename', serveOptimized);
 
 module.exports = router;
 module.exports.serveStored = serveStored;

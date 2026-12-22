@@ -93,6 +93,7 @@ function StepTile({ step, idx, isActive, isPast, onSelect, thumb }) {
           <Tilt3D
             slot={step.slot}
             src={thumb}
+            width={96}
             fallbackSrc={step.sourcedSvg}
             alt={step.title}
             className={thumbIsPhoto ? 'w-full h-full object-cover rounded-md' : 'w-full h-full object-contain'}
@@ -353,6 +354,7 @@ export default function LearningJourney() {
                       <Tilt3D
                         slot="journey-assess"
                         src={illustrationImageFor(settings, 'journey-assess')}
+                        width={384}
                         fallbackSrc={assessSvg}
                         alt={illustrationAltFor(settings, 'journey-assess', 'Skills Diagnostic')}
                         className={
@@ -628,6 +630,7 @@ export default function LearningJourney() {
                         <Tilt3D
                           slot="journey-ready"
                           src={illustrationImageFor(settings, 'journey-ready')}
+                          width={160}
                           fallbackSrc={careerReadySvg}
                           alt={illustrationAltFor(settings, 'journey-ready', 'Career Ready')}
                           className={

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { bannerFor } from '../data/siteImages';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 /**
  * Optional banner photo for an inner page.
@@ -33,7 +34,7 @@ export default function PageBanner({ pageKey }) {
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-2 -mb-12 sm:-mb-16">
       <div className="relative overflow-hidden rounded-3xl border border-[rgb(var(--tw-blue-700)/30%)] bg-[rgb(var(--tw-ink-900))] shadow-xl h-40 sm:h-56 lg:h-64">
         <img
-          src={banner.image}
+          src={optimizedImageUrl(banner.image, 1400)}
           alt={banner.alt || banner.caption || 'American FutureTech'}
           loading="lazy"
           decoding="async"

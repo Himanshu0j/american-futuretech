@@ -7,6 +7,7 @@ import { formatDepositAmount, lowestSeatDeposit } from '../lib/seatDeposit';
 import { MICROSOFT_CERTIFICATES } from '../data/microsoftCertificates';
 import CertificateModal from './CertificateModal';
 import CourseCard from './CourseCard';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 export default function CourseSection({ onSelectCourse, onOpenSyllabusModal }) {
   /*
@@ -166,7 +167,7 @@ export default function CourseSection({ onSelectCourse, onOpenSyllabusModal }) {
                   className="group relative cursor-pointer rounded-xl overflow-hidden border-2 border-blue-400/40 shadow-2xl bg-white w-full max-w-md transition-all duration-300 hover:scale-[1.02] hover:border-blue-400"
                 >
                   <img
-                    src={MICROSOFT_CERTIFICATES[activeCertIdx].image}
+                    src={optimizedImageUrl(MICROSOFT_CERTIFICATES[activeCertIdx].image, 640)}
                     alt={MICROSOFT_CERTIFICATES[activeCertIdx].title}
                     className="w-full h-auto max-h-[210px] sm:max-h-[240px] object-contain transition-transform duration-300 group-hover:contrast-105"
                   />

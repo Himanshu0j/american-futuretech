@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X, Download, ExternalLink, ShieldCheck, ZoomIn, Award } from 'lucide-react';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 export default function CertificateModal({ isOpen, onClose, certificate }) {
   useEffect(() => {
@@ -73,7 +74,7 @@ export default function CertificateModal({ isOpen, onClose, certificate }) {
         <div className="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center bg-slate-950/40">
           <div className="relative max-w-4xl w-full rounded-2xl overflow-hidden border border-slate-800 shadow-2xl bg-white">
             <img
-              src={certificate.image}
+              src={optimizedImageUrl(certificate.image, 1200)}
               alt={certificate.title}
               className="w-full h-auto object-contain max-h-[70vh] mx-auto select-none"
             />

@@ -8,6 +8,7 @@ import {
   useInView,
   useReducedMotion,
 } from 'framer-motion';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 /**
  * The premium 3D layer.
@@ -75,6 +76,7 @@ export default function Tilt3D({
   floatDistance = 9,
   delay = 0,
   lift = 1.05,
+  width = 320,
   style,
   ...rest
 }) {
@@ -82,13 +84,13 @@ export default function Tilt3D({
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.15 });
   const [forceShow, setForceShow] = useState(false);
-  const [shown, setShown] = useState(src || fallbackSrc || '');
+  const [shown, setShown] = useState(optimizedImageUrl(src, width) || fallbackSrc || '');
 
   // A saved link that 404s or a typo must not leave a hole in the page — drop
   // back to the drawing the site ships with.
   useEffect(() => {
-    setShown(src || fallbackSrc || '');
-  }, [src, fallbackSrc]);
+    setShown(optimizedImageUrl(src, width) || fallbackSrc || '');
+  }, [src, fallbackSrc, width]);
 
   useEffect(() => {
     if (inView || forceShow) return undefined;

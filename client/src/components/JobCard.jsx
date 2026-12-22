@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import SafeImage from './common/SafeImage';
 import { formatRelativeTime } from '../lib/relativeTime';
+import { optimizedImageUrl } from '../lib/imageUrl';
 
 export default function JobCard({
   job,
@@ -90,7 +91,7 @@ export default function JobCard({
         <div className="flex items-start gap-4 flex-1">
           {/* Company Logo Avatar: enlarged so a partner brand is readable at a glance */}
           <SafeImage
-            src={job.companyLogo}
+            src={optimizedImageUrl(job.companyLogo, 96)}
             alt={job.company}
             fallbackText={job.company || 'FT'}
             className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 p-2.5 shrink-0 shadow-xs group-hover:scale-105 transition-transform duration-200"

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { optimizedImageUrl } from '../lib/imageUrl';
 import { Building2, Sparkles } from 'lucide-react';
 
 export default function TrustMarquee() {
@@ -67,7 +68,7 @@ export default function TrustMarquee() {
               className="px-4 py-2.5 sm:px-5 sm:py-3 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-blue-500/50 transition-all duration-200 flex items-center justify-center shrink-0 group"
             >
               <img
-                src={comp.logoUrl || `/images/companies/${comp.name.toLowerCase().replace(/\s+/g, '')}.svg`}
+                src={optimizedImageUrl(comp.logoUrl, 160) || `/images/companies/${comp.name.toLowerCase().replace(/\s+/g, '')}.svg`}
                 alt={comp.name}
                 className={`${comp.height || 'h-6 sm:h-8'} max-w-[140px] sm:max-w-[170px] w-auto object-contain group-hover:scale-105 transition-transform duration-200`}
                 onError={(e) => {

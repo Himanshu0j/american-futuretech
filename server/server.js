@@ -11,6 +11,7 @@ const { getPaymentStatus } = require('./config/payments');
 const { assertAuthConfig } = require('./config/auth');
 const { autoSeedIfEmpty } = require('./utils/seeder');
 const { startSmokeTestWatchdog, getSmokeTestWatchdogStatus } = require('./jobs/smokeTestWatchdog');
+const { startKeepAlive, getKeepAliveStatus } = require('./jobs/keepAlive');
 const { buildCorsOptions } = require('./config/cors');
 const errorHandler = require('./middleware/errorHandler');
 const { identifyUser } = require('./middleware/auth');
@@ -302,7 +303,7 @@ app.get('/api/health', identifyUser, (req, res) => {
     // The auth mode is part of the public contract (a misconfigured deploy is
     // visible in monitoring). Secret length and config warnings are not.
     ...(isStaff
-      ? { auth: authStatus, jobs: { smokeTestWatchdog: getSmokeTestWatchdogStatus() }, warnings, warning: warnings[0] || null }
+      ? { auth: authStatus, jobs: { smokeTestWatchdog: getSmokeTestWatchdogStatus(), keepAlive: getKeepAliveStatus() }, warnings, warning: warnings[0] || null }
       : {
           auth: { configured: authStatus.configured, mode: authStatus.mode, expiresIn: authStatus.expiresIn },
           warnings: [],
@@ -614,6 +615,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 const server = app.listen(PORT, () => {
   console.log(`[American FutureTech Server Running] on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
+  startKeepAlive(PORT);
 });
 
 // Handle unhandled promise rejections

@@ -1,5 +1,6 @@
 import api from './api';
 import { isRasterArtwork } from '../data/siteImages';
+import { optimizedImageUrl } from './imageUrl';
 
 /**
  * Shared engine behind the inline website editor.
@@ -126,6 +127,27 @@ const frameArtworkOverride = (img, src) => {
   if (!img || !img.dataset || !img.dataset.artSlot) return;
   if (isRasterArtwork(src)) img.dataset.artPhoto = 'true';
   else delete img.dataset.artPhoto;
+};
+
+/**
+ * Set an override's image on the DOM through the same resize route the
+ * components use. Admin image overrides point at raw `/uploads/<file>` URLs;
+ * written straight to `src` they skipped the WebP/resize step and loaded the
+ * original full-size file. The requested width follows how big the element is
+ * actually drawn, so a 34 px journey tile asks for a small copy.
+ */
+const applyImageOverride = (img, value) => {
+  let width = 0;
+  try {
+    const shown = img.getBoundingClientRect ? img.getBoundingClientRect().width : 0;
+    if (shown > 0) {
+      const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+      width = Math.round(shown * Math.min(dpr, 2));
+    }
+  } catch (error) {
+    width = 0;
+  }
+  img.setAttribute('src', optimizedImageUrl(value, width));
 };
 
 const applied = new Map(); // key -> { kind: 'text' | 'image', node, original }
@@ -307,7 +329,7 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
       img.dataset.siteEditorOriginalSrc = img.getAttribute('src') || '';
     }
     const original = img.dataset.siteEditorOriginalSrc;
-    if (img.getAttribute('src') === entry.value) {
+    if (img.getAttribute('src') === optimizedImageUrl(entry.value) || img.getAttribute('src') === entry.value) {
       frameArtworkOverride(img, entry.value);
       if (!applied.has(key)) applied.set(key, { kind: 'image', node: img, original });
       return;
@@ -326,7 +348,7 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
       if (rescuedElsewhere) return;
     }
     if (original) {
-      img.setAttribute('src', entry.value);
+      applyImageOverride(img, entry.value);
       frameArtworkOverride(img, entry.value);
       applied.set(key, { kind: 'image', node: img, original });
     }
@@ -362,7 +384,7 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
       if (!node.dataset.siteEditorOriginalSrc) {
         node.dataset.siteEditorOriginalSrc = node.getAttribute('src') || '';
       }
-      node.setAttribute('src', entry.value);
+      applyImageOverride(node, entry.value);
       frameArtworkOverride(node, entry.value);
       applied.set(key, { kind: 'image', node, original: node.dataset.siteEditorOriginalSrc });
     });

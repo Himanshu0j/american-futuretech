@@ -912,9 +912,26 @@ const serveStored = async (req, res, next) => {
  * headers. If a file is missing from both stores, fall back to the old URL so
  * an image can never disappear.
  */
+const decodeImageToken = (token) => {
+  const value = String(token || '');
+  // The client sends the filename as URL-safe base64. A path ending in the
+  // original `.jpeg`/`.png` name is caught by the platform's image cache before
+  // it reaches Node (it answers with the old full-size bytes for any path), so
+  // the encoded token keeps the resized copy on our own handler.
+  if (/^[A-Za-z0-9_-]+$/.test(value)) {
+    try {
+      const decoded = safeFilename(Buffer.from(value, 'base64url').toString('utf8'));
+      if (decoded) return decoded;
+    } catch (error) {
+      /* fall through to a plain filename */
+    }
+  }
+  return safeFilename(value);
+};
+
 const serveOptimized = async (req, res, next) => {
   try {
-    const filename = safeFilename(req.params.filename);
+    const filename = decodeImageToken(req.params.filename);
     if (!filename) return next();
     const sent = await sendStoredImage(req, res, filename);
     if (sent) return undefined;
@@ -924,7 +941,7 @@ const serveOptimized = async (req, res, next) => {
   }
 };
 
-router.get('/img/:filename', serveOptimized);
+router.get('/img/:token', serveOptimized);
 
 module.exports = router;
 module.exports.serveStored = serveStored;

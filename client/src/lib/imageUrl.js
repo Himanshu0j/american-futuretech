@@ -35,11 +35,15 @@ export function optimizedImageUrl(src, width) {
   const [pathPart, query = ''] = pathname.split('?');
   const filename = pathPart.slice('/uploads/'.length);
   if (!filename) return url;
+  // URL-safe base64 token: the platform's image cache answers any path that
+  // ends in an existing `.jpeg`/`.png` name with the old full-size bytes, so
+  // the filename is encoded and only our route resolves it.
+  const token = btoa(filename).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const params = new URLSearchParams(query);
   const w = Math.round(Number(width) || 0);
   if (w > 0 && !params.has('w')) params.set('w', String(Math.min(1600, Math.max(32, w))));
   const qs = params.toString();
-  return `${origin}/api/upload/img/${filename}${qs ? `?${qs}` : ''}`;
+  return `${origin}/api/upload/img/${token}${qs ? `?${qs}` : ''}`;
 }
 
 export default optimizedImageUrl;

@@ -931,7 +931,7 @@ const decodeImageToken = (token) => {
 
 const serveOptimized = async (req, res, next) => {
   try {
-    const filename = decodeImageToken(req.params.filename);
+    const filename = decodeImageToken(req.params.token);
     if (!filename) return next();
     const sent = await sendStoredImage(req, res, filename);
     if (sent) return undefined;

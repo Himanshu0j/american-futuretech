@@ -73,7 +73,13 @@ export default function CheckoutPage() {
 
   const initialCourseId = searchParams.get('courseId');
   const programParam = (searchParams.get('program') || searchParams.get('mode') || '').toLowerCase();
-  const initialTier = searchParams.get('tier') || (programParam === 'personalized' ? 'personalized' : 'deposit');
+  const requestedTier = (searchParams.get('tier') || '').toLowerCase();
+  // Only the three tiers the server accepts are valid. An unknown ?tier= value
+  // falls back to "deposit" exactly like the server does, so the screen never
+  // names a tier the quote will not charge.
+  const initialTier = ['deposit', 'full', 'personalized'].includes(requestedTier)
+    ? requestedTier
+    : (programParam === 'personalized' ? 'personalized' : 'deposit');
   const returnStatus = searchParams.get('status');
   const returnSessionId = searchParams.get('session_id');
 
@@ -400,7 +406,14 @@ export default function CheckoutPage() {
         try {
           // The invoice must quote the deposit that is selected, never a stale
           // quote for the amount the visitor moved away from.
-          await requestManualPaymentLink(tier === 'deposit' ? depositAmount : (amount || depositPrice));
+          // The invoice must quote the selected tier even when no quote arrived
+          // yet (or the quote request failed).
+          const fallbackAmount = tier === 'deposit'
+            ? depositAmount
+            : tier === 'personalized'
+              ? personalizedPrice
+              : (coursePrice || personalizedPrice);
+          await requestManualPaymentLink(amount || fallbackAmount);
         } catch (leadError) {
           alert('We could not submit your request. Please contact admissions directly.');
         }

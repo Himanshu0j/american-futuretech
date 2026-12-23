@@ -340,7 +340,12 @@ export default function SettingsCMS() {
   // Accessible names for this panel's fields come from the shared admin hook in
   // AdminLayout (useAutoFieldLabels), which also covers modals and later tabs.
 
+  const settingsLoadedRef = useRef(false);
+
   const fetchData = async () => {
+    // The settings document is already on screen after the first load. Switching
+    // tabs used to show the full-page loader and re-download 70 kB every time.
+    if (activeTab !== 'audit' && settingsLoadedRef.current) return;
     try {
       setLoading(true);
       const token = localStorage.getItem('token') || localStorage.getItem('aft_admin_token');
@@ -354,6 +359,7 @@ export default function SettingsCMS() {
       } else {
         const res = await axios.get('/api/settings');
         if (res.data.success && res.data.settings) {
+          settingsLoadedRef.current = true;
           setSettings(prev => ({
             ...prev,
             ...res.data.settings,

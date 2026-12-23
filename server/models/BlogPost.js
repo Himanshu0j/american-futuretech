@@ -55,4 +55,6 @@ const BlogPostSchema = new mongoose.Schema({
   timestamps: true,
 });
 
+require('../utils/cacheInvalidation').invalidatePublicOnChange(BlogPostSchema, 'BlogPost');
+
 module.exports = mongoose.model('BlogPost', BlogPostSchema);

@@ -39,6 +39,8 @@ const getDashboardAnalytics = async (req, res) => {
       recentLeads,
       twoWeekLeads,
       leadsByCourse,
+      contactedLeads,
+      scheduledLeads,
     ] = await Promise.all([
       Lead.countDocuments(),
       Lead.countDocuments({ createdAt: { $gte: todayStart } }),
@@ -54,6 +56,10 @@ const getDashboardAnalytics = async (req, res) => {
         { $match: { targetCourse: { $ne: null } } },
         { $group: { _id: '$targetCourse', count: { $sum: 1 } } },
       ]),
+      // Funnel stages ran one after another AFTER the first batch, adding two
+      // more Atlas round trips to every dashboard load.
+      Lead.countDocuments({ status: { $in: ['Contacted', 'Counseling Scheduled', 'Enrolled'] } }),
+      Lead.countDocuments({ status: { $in: ['Counseling Scheduled', 'Enrolled'] } }),
     ]);
 
     const leadCountByCourse = new Map(leadsByCourse.map((row) => [String(row._id), row.count]));
@@ -72,9 +78,7 @@ const getDashboardAnalytics = async (req, res) => {
     // Admissions Rate
     const admissionsRate = totalLeads > 0 ? ((enrolledLeads / totalLeads) * 100).toFixed(1) : 0;
 
-    // Funnel Data
-    const contactedLeads = await Lead.countDocuments({ status: { $in: ['Contacted', 'Counseling Scheduled', 'Enrolled'] } });
-    const scheduledLeads = await Lead.countDocuments({ status: { $in: ['Counseling Scheduled', 'Enrolled'] } });
+    // Funnel Data (counts already fetched in the Promise.all above)
 
     // Only stages the database actually records. Page views are not tracked
     // anywhere in this codebase, so a “Visits” bar would have to be invented.

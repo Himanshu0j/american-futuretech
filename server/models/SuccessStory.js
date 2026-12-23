@@ -51,4 +51,6 @@ const SuccessStorySchema = new mongoose.Schema({
   timestamps: true,
 });
 
+require('../utils/cacheInvalidation').invalidatePublicOnChange(SuccessStorySchema, 'SuccessStory');
+
 module.exports = mongoose.model('SuccessStory', SuccessStorySchema);

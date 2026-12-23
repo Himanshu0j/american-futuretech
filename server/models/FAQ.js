@@ -27,4 +27,6 @@ const FAQSchema = new mongoose.Schema({
   timestamps: true,
 });
 
+require('../utils/cacheInvalidation').invalidatePublicOnChange(FAQSchema, 'FAQ');
+
 module.exports = mongoose.model('FAQ', FAQSchema);

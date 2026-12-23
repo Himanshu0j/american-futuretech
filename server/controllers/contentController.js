@@ -4,22 +4,32 @@ const SuccessStory = require('../models/SuccessStory');
 const AuditLog = require('../models/AuditLog');
 const { searchRegex } = require('../utils/search');
 const { sendError } = require('../utils/apiError');
+const publicCache = require('../utils/publicCache');
+
+// Content lists are read on every public page load and by the admin CMS.
+// Atlas answers in ~1.5 s, so a short in-process cache removes that wait;
+// every BlogPost / FAQ / SuccessStory write clears it via the model hooks.
+const CONTENT_TTL_MS = 30 * 1000;
 
 // BLOGS
 const getBlogs = async (req, res) => {
   try {
     const { category, search } = req.query;
-    let query = { isPublished: true };
-    if (category && category !== 'All') query.category = category;
-    if (search) {
-      query.$or = [
-        { title: searchRegex(search) },
-        { content: searchRegex(search) },
-        { tags: searchRegex(search) },
-      ];
-    }
-    const blogs = await BlogPost.find(query).sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, count: blogs.length, blogs });
+    const cacheKey = `content:blogs:${category || ''}:${search || ''}`;
+    const { body } = await publicCache.read(cacheKey, CONTENT_TTL_MS, async () => {
+      let query = { isPublished: true };
+      if (category && category !== 'All') query.category = category;
+      if (search) {
+        query.$or = [
+          { title: searchRegex(search) },
+          { content: searchRegex(search) },
+          { tags: searchRegex(search) },
+        ];
+      }
+      const blogs = await BlogPost.find(query).sort({ createdAt: -1 });
+      return { success: true, count: blogs.length, blogs };
+    });
+    return res.status(200).json(body);
   } catch (error) {
     return sendError(res, error);
   }
@@ -69,13 +79,17 @@ const deleteBlog = async (req, res) => {
 const getFaqs = async (req, res) => {
   try {
     const { category, all } = req.query;
-    let query = {};
-    if (all !== 'true') {
-      query.isPublished = true;
-    }
-    if (category && category !== 'All') query.category = category;
-    const faqs = await FAQ.find(query).sort({ order: 1, createdAt: -1 });
-    return res.status(200).json({ success: true, count: faqs.length, faqs });
+    const cacheKey = `content:faqs:${all === 'true' ? 'all' : 'public'}:${category || ''}`;
+    const { body } = await publicCache.read(cacheKey, CONTENT_TTL_MS, async () => {
+      let query = {};
+      if (all !== 'true') {
+        query.isPublished = true;
+      }
+      if (category && category !== 'All') query.category = category;
+      const faqs = await FAQ.find(query).sort({ order: 1, createdAt: -1 });
+      return { success: true, count: faqs.length, faqs };
+    });
+    return res.status(200).json(body);
   } catch (error) {
     return sendError(res, error);
   }
@@ -145,8 +159,11 @@ const deleteFaq = async (req, res) => {
 // SUCCESS STORIES
 const getSuccessStories = async (req, res) => {
   try {
-    const stories = await SuccessStory.find({ isFeatured: true }).sort({ rating: -1, createdAt: -1 });
-    return res.status(200).json({ success: true, count: stories.length, stories });
+    const { body } = await publicCache.read('content:stories', CONTENT_TTL_MS, async () => {
+      const stories = await SuccessStory.find({ isFeatured: true }).sort({ rating: -1, createdAt: -1 });
+      return { success: true, count: stories.length, stories };
+    });
+    return res.status(200).json(body);
   } catch (error) {
     return sendError(res, error);
   }

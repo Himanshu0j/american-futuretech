@@ -40,9 +40,22 @@ export default function CourseDetailPage() {
   // between renders (React error #310).
   const [credentialLogoBroken, setCredentialLogoBroken] = useState(false);
 
-  // Flexible slug matching: slug string, mongo _id, or legacy numeric id ("8").
+  // Flexible slug matching: slug string (ignoring case and any trailing hyphen
+  // left by a pasted title), mongo _id, or legacy numeric id ("8").
+  const normalizeSlug = (value) => {
+    let text = String(value || '').trim();
+    try {
+      text = decodeURIComponent(text);
+    } catch (error) {
+      /* keep the raw value if it is not valid percent-encoding */
+    }
+    return text.toLowerCase().replace(/^\/+|\/+$/g, '').replace(/-+$/g, '');
+  };
+  const requestedSlug = normalizeSlug(slug);
   const matchedCourse =
-    courses.find((c) => c.slug === slug || c._id === slug || String(c.id) === slug) ||
+    courses.find(
+      (c) => normalizeSlug(c.slug) === requestedSlug || c._id === slug || String(c.id) === slug,
+    ) ||
     (slug === '8'
       ? courses.find(
           (c) =>

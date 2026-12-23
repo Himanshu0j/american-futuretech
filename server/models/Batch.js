@@ -149,4 +149,6 @@ BatchSchema.pre('save', function syncTiming(next) {
   next();
 });
 
+require('../utils/cacheInvalidation').invalidatePublicOnChange(BatchSchema, 'Batch');
+
 module.exports = mongoose.model('Batch', BatchSchema);

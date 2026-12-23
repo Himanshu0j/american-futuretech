@@ -1,21 +1,28 @@
 const Batch = require('../models/Batch');
 const Course = require('../models/Course');
 const { sendError } = require('../utils/apiError');
+const publicCache = require('../utils/publicCache');
 
 // @desc    Get all batches
 // @route   GET /api/batches
 // @access  Public / Private
 const getBatches = async (req, res) => {
   try {
-    const batches = await Batch.find()
-      .populate('course', 'title slug badge cardTheme pricing')
-      .sort({ startDate: 1 });
-
-    return res.status(200).json({
-      success: true,
-      count: batches.length,
-      batches,
+    // Admin screens (Batches, Enrollments, LMS) load this list on mount, and the
+    // public urgency widget reads it too. A 30 s cache removes the Atlas round
+    // trip; any Batch write clears it through the model hook.
+    const { body } = await publicCache.read('batches:all', 30 * 1000, async () => {
+      const batches = await Batch.find()
+        .populate('course', 'title slug badge cardTheme pricing')
+        .sort({ startDate: 1 });
+      return {
+        success: true,
+        count: batches.length,
+        batches,
+      };
     });
+
+    return res.status(200).json(body);
   } catch (error) {
     return sendError(res, error);
   }

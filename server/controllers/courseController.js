@@ -69,24 +69,31 @@ const getPublishedCourses = async (req, res) => {
 // @access  Private
 const getAllCourses = async (req, res) => {
   try {
-    const courses = await Course.find().sort(COURSE_ORDER);
+    // Several admin screens (Courses CMS, Batches, LMS) load this list on mount.
+    // A short cache keeps repeat opens fast; any Course write clears it through
+    // the model hook in utils/cacheInvalidation.
+    const { body } = await publicCache.read('courses:admin', 10 * 1000, async () => {
+      const courses = await Course.find().sort(COURSE_ORDER);
 
-    // The module count must come from the real curriculum collection, not the
-    // embedded mirror — otherwise the CMS listed "0 Modules" for courses whose
-    // modules the website was happily rendering.
-    const counts = await Module.aggregate([
-      { $group: { _id: '$course', total: { $sum: 1 } } },
-    ]);
-    const countByCourse = new Map(counts.map((c) => [String(c._id), c.total]));
+      // The module count must come from the real curriculum collection, not the
+      // embedded mirror — otherwise the CMS listed "0 Modules" for courses whose
+      // modules the website was happily rendering.
+      const counts = await Module.aggregate([
+        { $group: { _id: '$course', total: { $sum: 1 } } },
+      ]);
+      const countByCourse = new Map(counts.map((c) => [String(c._id), c.total]));
 
-    return res.status(200).json({
-      success: true,
-      count: courses.length,
-      courses: courses.map((c) => ({
-        ...c.toObject(),
-        moduleCount: countByCourse.get(String(c._id)) || 0,
-      })),
+      return {
+        success: true,
+        count: courses.length,
+        courses: courses.map((c) => ({
+          ...c.toObject(),
+          moduleCount: countByCourse.get(String(c._id)) || 0,
+        })),
+      };
     });
+
+    return res.status(200).json(body);
   } catch (error) {
     return sendError(res, error);
   }
@@ -97,7 +104,18 @@ const getAllCourses = async (req, res) => {
 // @access  Public
 const getCourseBySlug = async (req, res) => {
   try {
-    const course = await Course.findOne({ slug: req.params.slug });
+    const requested = String(req.params.slug || '').trim();
+    let course = await Course.findOne({ slug: requested });
+    if (!course) {
+      // Tolerate case differences and trailing hyphens (a pasted title can
+      // leave one), so a URL that differs only in that way still resolves.
+      const canonical = requested.toLowerCase().replace(/-+$/g, '');
+      const candidates = await Course.find({}).limit(1000);
+      course = candidates.find((c) => {
+        const s = String(c.slug || '').toLowerCase().replace(/-+$/g, '');
+        return s === canonical;
+      }) || null;
+    }
     if (!course) {
       return res.status(404).json({
         success: false,

@@ -57,17 +57,21 @@ export const AuthProvider = ({ children }) => {
     };
   }, [token]);
 
-  const login = async (emailOrToken, passwordOrUser) => {
-    if (typeof passwordOrUser === 'object' || (typeof emailOrToken === 'string' && emailOrToken.startsWith('ey'))) {
-      const tokenVal = emailOrToken;
-      const userVal = passwordOrUser;
-      localStorage.setItem('aft_admin_token', tokenVal);
-      localStorage.setItem('token', tokenVal);
-      setToken(tokenVal);
-      setUser(userVal);
-      return { success: true, token: tokenVal, user: userVal };
+  const login = async (email, password) => {
+    let res;
+    try {
+      res = await api.post('/auth/login', { email, password }, { timeout: 20000 });
+    } catch (err) {
+      // Axios rejects on 4xx/5xx before the code below can read the reply, so
+      // surface the server's own reason (wrong password, account locked,
+      // rate limited) instead of "Request failed with status code 401".
+      const serverMessage = err.response?.data?.message;
+      if (serverMessage) throw new Error(serverMessage);
+      if (!err.response) {
+        throw new Error('Could not reach the server. Check your internet connection and try again.');
+      }
+      throw new Error('Login failed. Please try again.');
     }
-    const res = await api.post('/auth/login', { email: emailOrToken, password: passwordOrUser });
     if (res.data.success) {
       localStorage.setItem('aft_admin_token', res.data.token);
       localStorage.setItem('token', res.data.token);

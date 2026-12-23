@@ -12,6 +12,7 @@ import Footer from '../components/Footer';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { resolveSeatDeposit } from '../lib/seatDeposit';
 import { createQuoteGate } from '../lib/quoteGate.mjs';
+import { usePublicCourses } from '../lib/publicCourses';
 
 const POLL_INTERVAL_MS = 2500;
 const MAX_POLLS = 24; // ~60 seconds — long enough for a slow webhook or 3-D Secure step
@@ -77,8 +78,14 @@ export default function CheckoutPage() {
   const returnSessionId = searchParams.get('session_id');
 
   // Personalized 1-on-1 track pricing (admin editable via Settings → Personalized)
-  const personalizedPrice = settings?.personalizedLearning?.price || 5499;
+  const personalizedPrice = Number(settings?.personalizedLearning?.price) || Number(settings?.personalizedLearning?.fee) || 5499;
   const depositPrice = settings?.depositPriceUSD || 99;
+
+  // The same shared catalogue loader as the homepage and /courses: the HTML
+  // snapshot paints the real tuition on the FIRST frame. The old raw fetch left
+  // `courses` empty for several seconds, so the career card printed its $499
+  // fallback and then swapped to the program's actual price.
+  const { courses, loading: coursesLoading } = usePublicCourses();
 
   /**
    * Wording for the three tuition-schedule blocks and the payment-method note.
@@ -98,7 +105,6 @@ export default function CheckoutPage() {
     ? requestedDeposit
     : (RESERVE_OPTIONS.includes(Number(depositPrice)) ? Number(depositPrice) : 99);
 
-  const [courses, setCourses] = useState([]);
   const [selectedCourseId, setSelectedCourseId] = useState(initialCourseId || '');
   const [tier, setTier] = useState(initialTier);
   const [depositAmount, setDepositAmount] = useState(initialDeposit);
@@ -131,9 +137,16 @@ export default function CheckoutPage() {
   const [manualInfo, setManualInfo] = useState(null);
 
   useEffect(() => {
-    fetchCourses();
     window.scrollTo(0, 0);
   }, []);
+
+  // Keep the select's value and the displayed course in sync: an unknown
+  // ?courseId= (or no id at all) falls back to the first published program.
+  useEffect(() => {
+    if (!courses.length) return;
+    if (selectedCourseId && courses.some((c) => c._id === selectedCourseId)) return;
+    setSelectedCourseId(courses[0]._id);
+  }, [courses, selectedCourseId]);
 
   // Keep every Stripe claim below tied to the admin's actual gateway toggle. The
   // quote endpoint corrects this again, but this covers a settings response that
@@ -156,20 +169,15 @@ export default function CheckoutPage() {
     billing.email,
   ].filter(Boolean).join(' | ');
 
-  const fetchCourses = async () => {
-    try {
-      const res = await axios.get('/api/courses');
-      const list = res.data.courses || [];
-      setCourses(list);
-      if (!selectedCourseId && list.length > 0) {
-        setSelectedCourseId(list[0]._id);
-      }
-    } catch (err) {
-      console.error('Failed to load courses', err);
-    }
-  };
-
-  const selectedCourse = courses.find((c) => c._id === selectedCourseId) || courses[0];
+  const selectedCourse = courses.find((c) => c._id === selectedCourseId) || courses[0] || null;
+  // The selected program's tuition, or null while the catalogue is unavailable.
+  // Never substitute an invented number: an unknown price shows as "—".
+  const coursePrice =
+    Number(selectedCourse?.pricing?.discountedPrice ?? selectedCourse?.pricing?.basePrice) || null;
+  const formatUsd = (value) =>
+    value === null || value === undefined || Number.isNaN(Number(value))
+      ? '—'
+      : `$${Number(value).toLocaleString('en-US')}`;
 
   /*
    * Carry the program's own reservation fee into checkout.
@@ -430,10 +438,13 @@ export default function CheckoutPage() {
     Number(quoteForTier.originalPrice) === Number(depositAmount);
   const usableQuote = quoteMatchesSelection ? quoteForTier : null;
   const baseAmount = usableQuote?.originalPrice ?? (
-    tier === 'deposit' ? depositAmount : tier === 'personalized' ? personalizedPrice : (selectedCourse?.pricing?.discountedPrice || 1899)
+    tier === 'deposit' ? depositAmount : tier === 'personalized' ? personalizedPrice : coursePrice
   );
   const discountAmount = usableQuote?.discountAmount ?? 0;
   const finalAmount = usableQuote?.amount ?? baseAmount;
+  // Until either the course price or a server quote exists there is no number
+  // to print; the summary shows a dash instead of a $0 / wrong fallback.
+  const finalAmountLabel = finalAmount === null || finalAmount === undefined ? '—' : String(finalAmount);
 
   /**
    * What the breakdown row calls the charge.
@@ -665,11 +676,17 @@ export default function CheckoutPage() {
                   onChange={(e) => { setSelectedCourseId(e.target.value); resetCoupon(); }}
                   className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:outline-none focus:border-[rgb(var(--tw-ink-900))] focus:ring-1 focus:ring-[rgb(var(--tw-ink-900))] transition-all cursor-pointer"
                 >
-                  {courses.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.title} ({c.duration} — ${c.pricing?.discountedPrice || 1899} USD)
-                    </option>
-                  ))}
+                  {courses.length === 0 && (
+                    <option value="">{coursesLoading ? 'Loading programs…' : 'Catalogue unavailable'}</option>
+                  )}
+                  {courses.map((c) => {
+                    const price = Number(c.pricing?.discountedPrice ?? c.pricing?.basePrice) || null;
+                    return (
+                      <option key={c._id} value={c._id}>
+                        {c.title} ({c.duration} — {formatUsd(price)} USD)
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -770,7 +787,7 @@ export default function CheckoutPage() {
                         </div>
                       </div>
                       <span className="text-2xl font-display font-semibold text-[color:rgb(var(--tw-ink-900))] shrink-0 tabular-nums">
-                        ${selectedCourse?.pricing?.discountedPrice || 499}
+                        {formatUsd(coursePrice)}
                       </span>
                     </div>
                   </div>
@@ -814,7 +831,7 @@ export default function CheckoutPage() {
                         </div>
                       </div>
                       <span className="text-2xl font-display font-semibold text-[color:rgb(var(--tw-ink-900))] shrink-0 tabular-nums">
-                        ${personalizedPrice.toLocaleString()}
+                        {formatUsd(personalizedPrice)}
                       </span>
                     </div>
                   </div>
@@ -1177,7 +1194,7 @@ export default function CheckoutPage() {
                 <div className="pt-4 border-t border-slate-200 space-y-2.5 text-xs text-slate-700">
                   <div className="flex justify-between">
                     <span className="text-slate-500">{breakdownLabel}</span>
-                    <span className="font-semibold text-slate-900">${baseAmount} USD</span>
+                    <span className="font-semibold text-slate-900">{formatUsd(baseAmount)} USD</span>
                   </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between text-[color:rgb(var(--tw-blue-700))] font-semibold">
@@ -1194,7 +1211,7 @@ export default function CheckoutPage() {
                   <div className="flex justify-between items-baseline text-sm font-bold text-slate-900 pt-3 border-t border-slate-200">
                     <span>Total Due Now</span>
                     <span className="text-3xl font-display font-black text-[color:rgb(var(--tw-ink-900))]">
-                      ${finalAmount} <span className="text-xs font-sans text-slate-500 font-normal">USD</span>
+                      {finalAmountLabel === '—' ? '—' : `$${finalAmountLabel}`} <span className="text-xs font-sans text-slate-500 font-normal">USD</span>
                     </span>
                   </div>
                   {quoteLoading && (
@@ -1217,7 +1234,7 @@ export default function CheckoutPage() {
                     </>
                   ) : (
                     <>
-                      {gatewayConfigured ? 'Continue to Secure Payment' : 'Request Secure Payment Link'} — ${finalAmount} USD
+                      {gatewayConfigured ? 'Continue to Secure Payment' : 'Request Secure Payment Link'} — {finalAmountLabel === '—' ? '—' : `$${finalAmountLabel}`} USD
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

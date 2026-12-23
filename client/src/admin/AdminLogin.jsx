@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Shield, Lock, Mail, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -8,8 +8,15 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const { login } = useAuth();
+  const { login, isAuthenticated, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+
+  // A signed-in staff member who opens /admin/login goes straight to the panel.
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
+    const role = String(user?.role || '').toUpperCase();
+    navigate(role === 'STUDENT' ? '/student/dashboard' : '/admin/dashboard', { replace: true });
+  }, [authLoading, isAuthenticated, user, navigate]);
 
   const handleLogin = async (e) => {
     e?.preventDefault();

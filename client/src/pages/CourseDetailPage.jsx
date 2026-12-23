@@ -8,7 +8,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import axios from 'axios';
-import { loadPublicCourses, getInitialCourses } from '../lib/publicCourses';
+import { usePublicCourses } from '../lib/publicCourses';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import LeadModal from '../components/LeadModal';
@@ -23,9 +23,12 @@ export default function CourseDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { settings } = useSiteSettings();
-  const [course, setCourse] = useState(null);
+  // Shared catalogue loader: the server snapshot in this document paints the
+  // programme on the FIRST frame. The old code awaited /api/courses before
+  // rendering anything, so on a slow connection the page sat on a spinner for
+  // several seconds and only then showed the real price.
+  const { courses, loading: coursesLoading } = usePublicCourses();
   const [curriculum, setCurriculum] = useState([]);
-  const [loading, setLoading] = useState(true);
   // Every accordion starts CLOSED — the first module used to spring open on
   // load, which buried the rest of the syllabus behind it.
   const [openModuleIndex, setOpenModuleIndex] = useState(-1);
@@ -37,53 +40,45 @@ export default function CourseDetailPage() {
   // between renders (React error #310).
   const [credentialLogoBroken, setCredentialLogoBroken] = useState(false);
 
+  // Flexible slug matching: slug string, mongo _id, or legacy numeric id ("8").
+  const matchedCourse =
+    courses.find((c) => c.slug === slug || c._id === slug || String(c.id) === slug) ||
+    (slug === '8'
+      ? courses.find(
+          (c) =>
+            c.slug?.includes('data-science') || c.title?.toLowerCase().includes('data science'),
+        ) || null
+      : null);
+  const course = matchedCourse;
+
   useEffect(() => {
-    fetchCourseDetails();
     window.scrollTo(0, 0);
   }, [slug]);
 
-  const fetchCourseDetails = async () => {
-    try {
-      setLoading(true);
-      // The shared loader: the catalogue embedded in this document (or the last
-      // reply the API actually gave) is used when the request fails, so a weak
-      // mobile connection cannot turn a real programme into "Program Not Found".
-      const loaded = await loadPublicCourses();
-      const courses = loaded || getInitialCourses();
-
-      // Flexible slug matching: handles slug string, mongo _id, numeric id (e.g. "8"), or title keyword
-      let found = courses.find(c =>
-        c.slug === slug ||
-        c._id === slug ||
-        String(c.id) === slug ||
-        (slug === '8' && (c.slug?.includes('data-science') || c.title?.toLowerCase().includes('data science')))
-      );
-
-      // Fallback if slug is "8" or unknown
-      if (!found && slug === '8') {
-        found = courses.find(c => c.slug?.includes('data-science') || c.title?.toLowerCase().includes('data science')) || courses[0];
-      } else if (!found) {
-        found = courses[0];
-      }
-
-      setCourse(found);
-
-      if (found) {
-        try {
-          const curRes = await axios.get(`/api/curriculum/courses/${found._id}`);
-          setCurriculum(curRes.data.modules || []);
-        } catch (curErr) {
-          console.warn('Curriculum API fallback', curErr);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load course details', err);
-    } finally {
-      setLoading(false);
+  const courseId = course?._id;
+  useEffect(() => {
+    if (!courseId) {
+      setCurriculum([]);
+      return undefined;
     }
-  };
+    let cancelled = false;
+    axios
+      .get(`/api/curriculum/courses/${courseId}`)
+      .then((curRes) => {
+        if (!cancelled) setCurriculum(curRes.data.modules || []);
+      })
+      .catch((curErr) => {
+        if (!cancelled) {
+          console.warn('Curriculum API fallback', curErr);
+          setCurriculum([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId]);
 
-  if (loading) {
+  if (coursesLoading && !course) {
     return (
       <div className="min-h-screen bg-[#F7F7F5] flex items-center justify-center text-[color:rgb(var(--tw-ink-900))] font-sans text-sm">
         <div className="w-10 h-10 border-4 border-[rgb(var(--tw-ink-900)/20%)] border-t-[rgb(var(--tw-ink-900))] rounded-full animate-spin mb-4" />
@@ -1347,7 +1342,7 @@ export default function CourseDetailPage() {
                   <div className="text-center mb-6">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Career Program · Register Now</span>
                     <div className="text-3xl font-display font-black text-[color:rgb(var(--tw-ink-900))] mt-1">
-                      ${course.pricing?.discountedPrice || 499}
+                      ${groupPrice.toLocaleString()}
                       <span className="text-sm font-bold text-slate-500"> / person</span>
                     </div>
                     <span className="text-xs text-slate-500">
@@ -1378,7 +1373,7 @@ export default function CourseDetailPage() {
                       to={`/checkout?courseId=${course._id}&tier=full`}
                       className="w-full py-3 px-6 rounded-2xl border-2 border-[rgb(var(--tw-ink-900))] hover:bg-[rgb(var(--tw-ink-900))] hover:text-white text-[color:rgb(var(--tw-ink-900))] font-bold text-sm text-center transition-all flex items-center justify-center gap-2"
                     >
-                      Enroll Now — ${course.pricing?.discountedPrice || 499} / Career Program
+                      {`Enroll Now — $${groupPrice.toLocaleString()} / Career Program`}
                     </Link>
 
                     <Link

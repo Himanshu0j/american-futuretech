@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, ShieldCheck, GraduationCap } from 'lucide-react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 
 export default function StudentLogin() {
@@ -17,20 +16,12 @@ export default function StudentLogin() {
     setError('');
     try {
       setLoading(true);
-      const res = await axios.post('/api/auth/login', { email, password });
-      if (res.data.success) {
-        localStorage.setItem('token', res.data.token);
-        localStorage.setItem('aft_admin_token', res.data.token);
-        await login(res.data.token, res.data.user);
-        navigate('/student/dashboard');
-      }
+      // One login path for both portals: it stores the token, sets the user,
+      // and turns a 4xx reply into the server's real message.
+      await login(email, password);
+      navigate('/student/dashboard');
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          (err.response
-            ? 'Login failed. Please try again.'
-            : 'Could not reach the server. Check your internet connection and try again.'),
-      );
+      setError(err.message || 'Login failed. Please try again.');
     } finally {
       setLoading(false);
     }

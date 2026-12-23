@@ -205,7 +205,12 @@ const generalApiLimiter = rateLimit({
   max: 1500,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.method === 'POST' && /^\/payments\/webhook/.test(req.path),
+  // Image requests (`/api/upload/img/...`) are static assets, not API work: a
+  // single page view loads dozens of them, so counting them against the API
+  // quota could exhaust the 1500/15min window and make logins answer 429.
+  skip: (req) =>
+    (req.method === 'POST' && /^\/payments\/webhook/.test(req.path)) ||
+    (req.method === 'GET' && /^\/upload\//.test(req.path)),
   message: {
     success: false,
     code: 'RATE_LIMITED',
@@ -486,7 +491,13 @@ const serveClientHtml = async (req, res, next) => {
      * The edge may keep this shell for 30 s, so a redeploy can lag by at most
      * that long; the shell itself contains no user data and no settings.
      */
-    if (req.path.startsWith('/student') || req.path === '/login' || req.path === '/register') {
+    if (
+      req.path.startsWith('/student') ||
+      req.path === '/login' ||
+      req.path === '/register' ||
+      req.path === '/admin' ||
+      req.path.startsWith('/admin/')
+    ) {
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('CDN-Cache-Control', 'public, max-age=30');
       res.setHeader('Surrogate-Control', 'public, max-age=30');

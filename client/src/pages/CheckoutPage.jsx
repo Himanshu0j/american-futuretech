@@ -684,6 +684,7 @@ export default function CheckoutPage() {
                   </h3>
                 </div>
                 <select
+                  data-no-edit="true"
                   aria-label="Select tech specialization"
                   value={selectedCourseId}
                   onChange={(e) => { setSelectedCourseId(e.target.value); resetCoupon(); }}
@@ -799,7 +800,7 @@ export default function CheckoutPage() {
                           )}
                         </div>
                       </div>
-                      <span className="text-2xl font-display font-semibold text-[color:rgb(var(--tw-ink-900))] shrink-0 tabular-nums">
+                      <span data-no-edit="true" className="text-2xl font-display font-semibold text-[color:rgb(var(--tw-ink-900))] shrink-0 tabular-nums">
                         {formatUsd(coursePrice)}
                       </span>
                     </div>
@@ -843,7 +844,7 @@ export default function CheckoutPage() {
                           )}
                         </div>
                       </div>
-                      <span className="text-2xl font-display font-semibold text-[color:rgb(var(--tw-ink-900))] shrink-0 tabular-nums">
+                      <span data-no-edit="true" className="text-2xl font-display font-semibold text-[color:rgb(var(--tw-ink-900))] shrink-0 tabular-nums">
                         {formatUsd(personalizedPrice)}
                       </span>
                     </div>
@@ -1160,7 +1161,7 @@ export default function CheckoutPage() {
                   </span>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5" data-no-edit="true">
                   <div className="text-sm font-bold text-[color:rgb(var(--tw-ink-900))]">{quote?.courseTitle || selectedCourse?.title}</div>
                   <div className="text-xs text-slate-500 flex items-center gap-2">
                     <span>{quote?.courseDuration || selectedCourse?.duration || '6 Months'}</span>
@@ -1204,7 +1205,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Price Breakdown */}
-                <div className="pt-4 border-t border-slate-200 space-y-2.5 text-xs text-slate-700">
+                <div className="pt-4 border-t border-slate-200 space-y-2.5 text-xs text-slate-700" data-no-edit="true">
                   <div className="flex justify-between">
                     <span className="text-slate-500">{breakdownLabel}</span>
                     <span className="font-semibold text-slate-900">{formatUsd(baseAmount)} USD</span>

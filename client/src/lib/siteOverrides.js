@@ -221,13 +221,30 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
     const entry = key ? text[key] : null;
     if (!entry || typeof entry.value !== 'string') return;
 
-    resolvedKeys.add(key);
-    touchedNodes.add(node);
-
     const current = node.nodeValue;
     const trimmed = current.trim();
     const wanted = tidyText(entry.value);
     const hasOriginal = typeof entry.original === 'string' && entry.original.length > 0;
+    const matchesWanted = tidyText(trimmed) === wanted;
+    const matchesOriginal = !hasOriginal || tidyText(trimmed) === tidyText(entry.original);
+
+    /*
+     * A stored edit is keyed by DOM position, so after a layout change the key
+     * can land on a DIFFERENT element (a price span, a summary line). Applying
+     * it there overwrote real, derived values with unrelated copy — the admin
+     * saw stale sentences stacked on top of prices and course details.
+     *
+     * So a mismatch is no longer applied by position. When the wording moved,
+     * the orphan rescue below re-matches it by its original text; when the
+     * wording is gone for good (or the target is `data-no-edit`), the edit is
+     * simply left out. A settings value that arrives after the first paint
+     * still applies: React's update mutates the DOM, the applier re-runs, and
+     * the text then matches the stored original.
+     */
+    if (!matchesOriginal && !matchesWanted) return;
+
+    resolvedKeys.add(key);
+    touchedNodes.add(node);
 
     // An explicitly emptied value still blanks the text; only runs of padding
     // collapse. Without this, clearing a line and saving would silently keep the
@@ -238,38 +255,14 @@ export const applyOverridesToDom = (text = {}, images = {}) => {
       return;
     }
 
-    if (tidyText(trimmed) === wanted) {                           // already applied
+    if (matchesWanted) {                                          // already applied
       if (!applied.has(key)) {
         applied.set(key, { kind: 'text', node, original: hasOriginal ? entry.original : trimmed });
       }
       return;
     }
 
-    if (hasOriginal && tidyText(trimmed) !== tidyText(entry.original)) {
-      /*
-       * The wording at this position is not the wording this edit replaced.
-       *
-       * This used to be the end of the story: the coded default stayed on screen
-       * and a perfectly good published edit was skipped in silence — which the
-       * admin experiences as "my change never appears". The mismatch is usually
-       * not a layout change at all, but wording that arrives later from the CMS:
-       * a heading paints its coded default, then /api/settings swaps in the
-       * admin's saved headline, and the edit is compared against the wrong text.
-       *
-       * So the skip now only stands when the wording this edit replaced really is
-       * somewhere else on the page (the orphan rescue below relocates it there).
-       * Otherwise the edit is applied by position: the admin's intent for this
-       * element is explicit, and a page-level Reset undoes anything that lands
-       * wrong.
-       */
-      const rescuedElsewhere = allTextNodes.some((other) => (
-        other !== node && !touchedNodes.has(other) && other.nodeValue
-        && tidyText(other.nodeValue) === tidyText(entry.original)
-      ));
-      if (rescuedElsewhere) return;
-    }
-
-    node.nodeValue = wanted ? current.replace(trimmed, wanted) : current;
+    node.nodeValue = current.replace(trimmed, wanted);
     // `trimmed` (what was actually on screen) is the honest value to restore on
     // a revert, whether or not it matched the stored original.
     applied.set(key, { kind: 'text', node, original: trimmed });

@@ -59,12 +59,13 @@ export default function StudentLogin() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">Student Email Address</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Email Address or Student ID</label>
               <div className="relative">
                 <input
-                  type="email"
+                  type="text"
                   required
-                  placeholder="student@americanfuturetech.com"
+                  autoComplete="username"
+                  placeholder="student@example.com or AFT-123456"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full p-3 pl-10 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-[rgb(var(--tw-ink-900))] focus:bg-white transition-all"

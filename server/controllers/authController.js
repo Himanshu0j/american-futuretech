@@ -157,7 +157,33 @@ const login = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email: emailValue.toLowerCase() }).select('+password');
+    // Students can sign in with either their email address or their Student ID
+    // (studentDetails.enrollmentNumber, e.g. AFT-123456). The Student ID lookup
+    // is exact and case-insensitive, and the regex is escaped so a typed value
+    // like "AFT-.*" cannot match someone else's account.
+    let user;
+    if (emailValue.includes('@')) {
+      user = await User.findOne({ email: emailValue.toLowerCase() }).select('+password');
+    } else {
+      const idPattern = new RegExp(`^${emailValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+      const candidates = await User.find({ 'studentDetails.enrollmentNumber': idPattern })
+        .select('+password')
+        .limit(10);
+      if (candidates.length > 1) {
+        // Duplicate Student IDs can exist from older imports: pick the account
+        // whose password matches so the right student still gets in.
+        user = null;
+        for (const candidate of candidates) {
+          if (await candidate.matchPassword(passwordValue)) {
+            user = candidate;
+            break;
+          }
+        }
+        if (!user) user = candidates[0];
+      } else {
+        user = candidates[0];
+      }
+    }
 
     if (!user) {
       return res.status(401).json(INVALID_CREDENTIALS);

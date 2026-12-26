@@ -240,6 +240,7 @@ const createStudent = async (req, res) => {
     const {
       name, email, phone, password, targetCareer,
       courseIds, batchId, personalizedLearning, lmsAccess, isActive, sendInvite,
+      enrollmentNumber,
     } = req.body || {};
 
     if (!name || !email) {
@@ -250,6 +251,21 @@ const createStudent = async (req, res) => {
     const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+    }
+
+    // A Student ID typed by the admin is kept as-is (it is a login identifier);
+    // blank means generate a fresh AFT-######. It must not collide with another
+    // student's ID, or sign-in by Student ID would become ambiguous.
+    let studentId = String(enrollmentNumber || '').trim();
+    if (studentId) {
+      const idTaken = await User.findOne({
+        'studentDetails.enrollmentNumber': new RegExp(`^${escapeRegex(studentId)}$`, 'i'),
+      }).select('_id').lean();
+      if (idTaken) {
+        return res.status(409).json({ success: false, message: 'That Student ID is already in use.' });
+      }
+    } else {
+      studentId = `AFT-${Math.floor(100000 + Math.random() * 900000)}`;
     }
 
     // A hand-typed password must clear the same policy the old signup form
@@ -278,7 +294,7 @@ const createStudent = async (req, res) => {
       isActive: isActive !== false,
       avatar: '/images/avatars/default-avatar.webp',
       studentDetails: {
-        enrollmentNumber: `AFT-${Math.floor(100000 + Math.random() * 900000)}`,
+        enrollmentNumber: studentId,
         assignedBatch: batchId || null,
         targetCareer: targetCareer || '',
         personalizedLearning: Boolean(personalizedLearning),

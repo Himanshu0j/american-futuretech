@@ -12,7 +12,6 @@ import {
   Sparkles
 } from 'lucide-react';
 import SafeImage from './common/SafeImage';
-import { formatRelativeTime } from '../lib/relativeTime';
 import { optimizedImageUrl } from '../lib/imageUrl';
 
 export default function JobCard({
@@ -20,11 +19,6 @@ export default function JobCard({
   onOpenDetails,
   onOpenApply
 }) {
-  // Real posting timestamp from the database (never a hardcoded label). The card
-  // shows only the age — "3 days ago" — the word "Posted" was dropped on the
-  // client's request, and the clock icon already says what it is.
-  const postedLabel = formatRelativeTime(job.postedAt || job.createdAt);
-
   // Normalize any stored salary string so there is never a doubled "$" (e.g. "$ $100K")
   const normalizeSalary = (raw) => {
     if (!raw) return '';
@@ -194,22 +188,9 @@ export default function JobCard({
 
       </div>
 
-      {/* 4. Action Bar: posting age on the LEFT, the distinct VIEW DETAILS and
-          APPLY NOW buttons on the right. The age used to sit in the details row
-          under the job title; the client moved it to this lower-left corner. */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
-        {postedLabel ? (
-          <span
-            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 w-full sm:w-auto"
-            title={new Date(job.postedAt || job.createdAt).toLocaleString('en-US')}
-          >
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
-            {postedLabel}
-          </span>
-        ) : (
-          <span aria-hidden="true" className="hidden sm:block" />
-        )}
-
+      {/* 4. Action Bar: VIEW DETAILS and APPLY NOW buttons on the right.
+          The posting age is intentionally not shown on the card. */}
+      <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             to={`/jobs/${jobId}`}
